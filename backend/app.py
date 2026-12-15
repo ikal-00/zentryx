@@ -2,7 +2,7 @@
 
 import os
 
-from flask import Flask
+from flask import Flask, request
 from psycopg import OperationalError
 from werkzeug.exceptions import HTTPException
 
@@ -38,8 +38,16 @@ def create_app(pool=None) -> Flask:
     app.register_blueprint(telemetry_blueprint)
     app.register_blueprint(alerts_blueprint)
 
+    if control_db := os.getenv("CONTROL_DB"):
+        from control import install
+        from .services.vehicles import get_vehicle
+
+        install(app, control_db, lambda key: get_vehicle(pool, key) is not None)
+
     @app.after_request
     def enable_cors(response):
+        if request.blueprint == "control":
+            return response
         response.headers["Access-Control-Allow-Origin"] = "*"
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
         response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, Accept"

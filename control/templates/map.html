@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block head %}
+<link rel="stylesheet" href="/control/assets/leaflet/leaflet.css">
+<script defer src="/control/assets/leaflet/leaflet.js"></script>
+<script defer src="/control/assets/map.js"></script>
+{% endblock %}
+{% block body %}
+{% set admin = user.role=='admin' %}
+<header>
+  {{logo()}}
+  <div id="status" role="status">Conectando…</div>
+  <button id="profile" aria-expanded="false" aria-controls="menu">
+    <b>{{user.display_name[:1]|upper}}</b>
+    <span>{{user.display_name}}<small>{{'Administrador' if admin else 'Consulta'}}</small></span>
+    <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <div id="menu" hidden>
+    <strong>{{user.display_name}}</strong><small>@{{user.username}}</small>
+    {% if admin %}<button id="newUser">Crear usuario</button>{% endif %}
+    <button id="logout">Cerrar sesión</button>
+  </div>
+</header>
+<main id="workspace">
+  <aside>
+    <div class="tools">
+      <div class="row"><h1>Unidades</h1><span id="count"></span></div>
+      <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search" type="search" placeholder="Buscar unidad o estación" aria-label="Buscar unidad o estación"></label>
+      <select id="direction" aria-label="Sentido del recorrido"><option value="">Ambos sentidos</option><option value="forward">Hacia Las Américas</option><option value="reverse">Hacia La Quebrada</option></select>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <section id="canvas" aria-label="Mapa de la Línea 2">
+    <div id="map"></div>
+    <div class="route floating"><b>L2</b><div>Mexibús · Línea 2<small>La Quebrada ↔ Las Américas</small></div></div>
+    <button id="fit" class="floating" title="Ver toda la línea" aria-label="Ver toda la línea"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <div id="notice" role="alert" hidden></div>
+    <article id="detail" class="floating" hidden>
+      <button id="close" aria-label="Cerrar detalles">×</button>
+      <div id="metrics"></div>
+      <section id="responsible">
+        <div class="row"><strong>Responsable de la unidad</strong>{% if admin %}<button id="edit" disabled>Asignar</button>{% endif %}</div>
+        <p id="person"></p>
+      </section>
+      <button id="follow" class="primary">Seguir unidad</button>
+    </article>
+  </section>
+</main>
+{% if admin %}
+<dialog id="assign"><form>
+  <h2></h2>
+  <label>Nombre del responsable<input name="operator" required maxlength="80"></label>
+  <label>Folio del operador<input name="folio" required pattern="[a-zA-Z0-9_\-]+" maxlength="40"></label>
+  <p class="error" role="alert"></p>
+  <button class="primary">Guardar asignación</button>
+  <button type="button" id="remove">Quitar asignación</button>
+  <button type="button" class="cancel">Cancelar</button>
+</form></dialog>
+<dialog id="add"><form>
+  <h2>Crear usuario</h2>
+  <label>Nombre completo<input name="display_name" required maxlength="80"></label>
+  {{credentials()}}
+  <label>Perfil<select name="role"><option value="viewer">Consulta</option><option value="admin">Administrador</option></select></label>
+  <p class="error" role="alert"></p>
+  <button class="primary">Crear usuario</button>
+  <button type="button" class="cancel">Cancelar</button>
+</form></dialog>
+{% endif %}
+<div id="toast" role="status" hidden></div>
+{% endblock %}

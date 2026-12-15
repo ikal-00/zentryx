@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zentryx · Panel de control</title>
+<link rel="icon" href="/control/assets/mark.svg">
+<script defer src="/control/assets/control.js"></script>
+{% block head %}{% endblock %}
+<link rel="stylesheet" href="/control/assets/control.css">
+</head>
+<body>
+{% macro logo() -%}
+<div class="logo"><img src="/control/assets/mark.svg" alt="">Zentryx<span>Control</span></div>
+{%- endmacro %}
+{% macro credentials() %}
+<label>Usuario<input name="username" required autocomplete="username" minlength="3" maxlength="40" pattern="[A-Za-z0-9_.@\-]+" placeholder="Tu usuario"></label>
+<label>Contraseña<span class="password"><input type="password" autocomplete="new-password" name="password" required minlength="12" maxlength="256" placeholder="Mínimo 12 caracteres"><button class="eye" type="button" aria-label="Mostrar contraseña"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+{% endmacro %}
+{% block body %}{% endblock %}
+</body></html>

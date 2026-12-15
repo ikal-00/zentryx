@@ -1,5 +1,6 @@
 .git
 .github
+control/instance/
 .env
 **/.env
 __pycache__/
