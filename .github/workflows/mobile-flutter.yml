@@ -79,11 +79,8 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Generate standard iOS scaffold
-        working-directory: mobile
-        run: |
-          flutter create . --platforms=ios --org com.zentryx --project-name zentryx_mobile
-          rm -f test/widget_test.dart
+      - name: Check iOS project settings
+        run: plutil -lint mobile/ios/Runner/Info.plist
       - name: Install dependencies
         working-directory: mobile
         run: flutter pub get
@@ -97,3 +94,5 @@ jobs:
           path: mobile/build/ios/iphonesimulator/Runner.app
           if-no-files-found: error
           retention-days: 7
+      - name: Verify fleet on iPhone simulator
+        run: python3 scripts/ios_demo.py --test

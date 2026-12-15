@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -20,7 +21,7 @@ import 'package:zentryx_mobile/features/transit/presentation/widgets/transit_hud
 const station = StationInfo(stationId: 'bandera', name: 'Bandera Tultitlán',
     position: GeoPoint(19.62211, -99.16299), order: 2);
 const other = StationInfo(stationId: 'other', name: 'Otra estación',
-    position: GeoPoint(19.624, -99.16299), order: 3);
+    position: GeoPoint(19.624, -99.16299), order: 3, simulatedSegmentSeconds: 75);
 final vehicle = VehicleInfo.fromJson({
   'vehicle_id': 'unit-demo-01', 'status': 'online', 'heading_deg': 350,
   'position': {'lat': 19.6215, 'lon': -99.16299}, 'occupancy_level': 'medium',
@@ -35,7 +36,14 @@ final fixtureState = TransitState(route: RouteInfo.fromJson({
     {'lat': 19.624, 'lon': -99.16299},
     {'lat': 19.626, 'lon': -99.161},
   ],
-}), loading: false, vehicle: vehicle, stations: const [station, other],
+}), loading: false, vehicles: [vehicle, VehicleInfo.fromJson({
+  'vehicle_id': 'unit-demo-02', 'status': 'online',
+  'position': {'lat': 19.619, 'lon': -99.163},
+  'navigation': {
+    'direction_source': 'simulation', 'direction': 'reverse',
+    'arrivals': {'forward': {'bandera': 270}, 'reverse': {'bandera': 75}},
+  },
+})], stations: const [station, other],
     alerts: const [AlertInfo(alertId: 'a', message: 'Tráfico lento en el recorrido', severity: 'warning', type: 'traffic')]);
 
 class _Controller extends TransitController {
@@ -120,6 +128,14 @@ void main() {
     ], child: CupertinoApp(debugShowCheckedModeBanner: false, theme: zentryxTheme, home: HomeScreen(tileProvider: _Tiles()))));
     await tester.pumpAndSettle();
     expect(find.byType(StationMarker), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('unit-demo-01')), findsOneWidget);
+    expect(find.byKey(const ValueKey('unit-demo-02')), findsOneWidget);
+    await tester.tap(find.textContaining('2 en servicio'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Promedio simulado: 1 min 15 s'), findsOneWidget);
+    expect(find.textContaining('Desde la anterior: 1 min 15 s'), findsOneWidget);
+    await tester.tap(find.byIcon(CupertinoIcons.xmark_circle_fill).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byWidgetPredicate((w) => w is StationMarker && w.name == station.name));
     await tester.pump();
     expect(find.byType(StationStatusCard), findsOneWidget);
@@ -137,6 +153,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<MapFollowButton>(find.byType(MapFollowButton)).following, isFalse);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('follow a numbered bus, return to my station and browse the fleet', (tester) async {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+      tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+    }
+    addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      transitControllerProvider.overrideWith((ref) => _Controller()),
+    ], child: CupertinoApp(theme: zentryxTheme, home: HomeScreen(tileProvider: _Tiles()))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byWidgetPredicate((w) => w is StationMarker && w.name == station.name));
+    await tester.pumpAndSettle();
+    expect(find.text('Hacia La Quebrada · Simulación'), findsOneWidget);
+    await tester.tap(find.text('Unidad 02').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Unidad 02 · Simulación'), findsOneWidget);
+    await tester.tap(find.textContaining('Mi estación · Bandera'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StationStatusCard), findsOneWidget);
+    await tester.tap(find.text('01'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unidad 01'), findsOneWidget);
+    await tester.tap(find.text('Unidades'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Unidad 02 →'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unidad 02 · Simulación'), findsOneWidget);
+    await tester.tap(find.text('Unidades'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ver toda la línea en el mapa'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<MapFollowButton>(find.byType(MapFollowButton)).following, isFalse);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant(<TargetPlatform>{
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+  }));
+
+  test('forecasts sort by ETA and ignore offline and stale data', () {
+    VehicleInfo bus(int eta, String status) => VehicleInfo.fromJson({
+      'vehicle_id': 'bus-$eta', 'status': status,
+      'navigation': {'arrivals': {'forward': {'bandera': eta}}},
+    });
+    final state = fixtureState.copyWith(vehicles: [
+      bus(200, 'online'), bus(50, 'online'), bus(0, 'offline'),
+    ]);
+    expect(stationArrivals(state, station).values.single.map((item) => item.seconds), [50, 200]);
+    expect(stationArrivals(state.copyWith(stale: true), station), isEmpty);
   });
 
   // Optional CI review artifacts; no generated images are checked into source.

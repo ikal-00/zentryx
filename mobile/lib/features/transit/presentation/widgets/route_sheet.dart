@@ -59,6 +59,8 @@ class _RouteSheetState extends State<_RouteSheet> {
     final muted = CupertinoDynamicColor.resolve(ZentryxColors.muted, context);
     final height = MediaQuery.sizeOf(context).height * 0.78;
     final filtered = _filteredStations;
+    final times = widget.stations.map((s) => s.simulatedSegmentSeconds).whereType<int>();
+    final average = times.isEmpty ? null : (times.reduce((a, b) => a + b) / times.length).round();
 
     return Container(
       height: height,
@@ -146,6 +148,9 @@ class _RouteSheetState extends State<_RouteSheet> {
                 ],
               ),
             ),
+            if (average != null)
+              Text('Promedio simulado: ${average ~/ 60} min ${average % 60} s por tramo (sin paradas)',
+                  style: TextStyle(color: ink, fontSize: 13)),
             // Search Input
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -187,6 +192,7 @@ class _RouteSheetState extends State<_RouteSheet> {
                           itemCount: filtered.length,
                           itemBuilder: (context, index) {
                             final station = filtered[index];
+                            final seconds = station.simulatedSegmentSeconds;
                             final isFirst = index == 0 && _searchQuery.isEmpty;
                             final isLast = index == filtered.length - 1 && _searchQuery.isEmpty;
 
@@ -221,6 +227,11 @@ class _RouteSheetState extends State<_RouteSheet> {
                                               letterSpacing: -0.2,
                                             ),
                                           ),
+                                          if (seconds != null)
+                                            Text(
+                                              'Desde la anterior: ${seconds ~/ 60} min ${seconds % 60} s (sim.)',
+                                              style: TextStyle(color: muted, fontSize: 12),
+                                            ),
                                           if (isFirst || isLast) ...[
                                             const SizedBox(height: 2),
                                             Text(

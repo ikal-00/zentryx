@@ -61,7 +61,7 @@ void main() {
     );
     expect(
       transitSystemStatus(
-        TransitState(loading: false, vehicle: vehicle, lastSuccess: now),
+        TransitState(loading: false, vehicles: [vehicle], lastSuccess: now),
         now,
       ),
       SystemStatus.connected,

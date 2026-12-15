@@ -11,6 +11,8 @@ import 'package:zentryx_mobile/features/transit/domain/models.dart';
 import 'motion/follow_camera.dart';
 import 'motion/vehicle_motion.dart';
 import 'widgets/route_sheet.dart';
+import 'widgets/glass_surface.dart';
+import 'widgets/fleet_sheet.dart';
 import 'widgets/station_marker.dart';
 import 'widgets/transit_hud.dart';
 import 'widgets/vehicle_marker.dart';
@@ -39,6 +41,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   LatLng? _cameraTarget;
   Duration _lastFrame = Duration.zero;
   StationInfo? _selectedStation;
+  StationInfo? _passengerStation;
+  String? _selectedId;
   RouteInfo? _cachedRoute;
   List<LatLng> _routePoints = const [];
   String? _activeEmergencyAlert;
@@ -94,7 +98,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(transitControllerProvider);
+    final snapshot = ref.watch(transitControllerProvider).copyWith(selectedVehicleId: _selectedId);
+    final currentId = snapshot.vehicle?.vehicleId;
+    final state = snapshot.copyWith(alerts: snapshot.alerts
+        .where((alert) => alert.vehicleId == null || alert.vehicleId == currentId).toList());
     if (!identical(_cachedRoute, state.route)) {
       _cachedRoute = state.route;
       _routePoints = state.route?.path
@@ -168,21 +175,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     child: StationMarker(
                       name: station.name,
                       isNext: vehicle?.isNextStation(station) == true,
-                      selected: station.stationId == selected?.stationId,
+                      selected: station.stationId == (selected ?? _passengerStation)?.stationId,
                       onTap: () => _showStation(station),
                     ),
                   ),
               ]),
-              if (target != null && validPosition(target))
-                AnimatedVehicleLayer(
-                  key: ValueKey(vehicle!.vehicleId),
-                  target: target,
-                  headingDeg: vehicle.headingDeg,
-                  timestamp: vehicle.lastUpdate,
-                  accuracyM: vehicle.accuracyM,
-                  online: vehicle.isOnline && !state.stale,
-                  onVisualPosition: _onVisualPosition,
-                ),
+              for (final bus in [
+                ...state.vehicles.where((bus) => bus.vehicleId != vehicle?.vehicleId),
+                if (vehicle != null) vehicle,
+              ])
+                if (bus.position != null && validPosition(LatLng(bus.position!.lat, bus.position!.lon)))
+                  AnimatedVehicleLayer(
+                    key: ValueKey(bus.vehicleId),
+                    number: bus.number,
+                    reverse: bus.direction == 'reverse',
+                    selected: bus == vehicle,
+                    onTap: driverSession == null ? () => _selectBus(bus) : null,
+                    target: LatLng(bus.position!.lat, bus.position!.lon),
+                    headingDeg: bus.headingDeg,
+                    timestamp: bus.lastUpdate,
+                    accuracyM: bus.accuracyM,
+                    online: bus.isOnline && !state.stale,
+                    onVisualPosition: bus == vehicle ? _onVisualPosition : (_) {},
+                  ),
             ],
           ),
           SafeArea(
@@ -209,6 +224,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       MapFollowButton(following: _follow.following, onPressed: _recenter),
                     ],
                   ),
+                  if (driverSession == null) ...[
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      GlassSurface(
+                        borderRadius: 18,
+                        padding: EdgeInsets.zero,
+                        child: CupertinoButton(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          onPressed: () => _showFleet(vehicle?.vehicleId),
+                          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(CupertinoIcons.bus, size: 17),
+                            SizedBox(width: 6),
+                            Text('Unidades', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                          ]),
+                        ),
+                      ),
+                      if (_passengerStation != null && selected == null) ...[
+                        const SizedBox(width: 8),
+                        Flexible(child: GlassSurface(
+                          borderRadius: 18,
+                          padding: EdgeInsets.zero,
+                          child: CupertinoButton(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            onPressed: () => _showStation(_passengerStation!),
+                            child: Text('Mi estación · ${_passengerStation!.name}', maxLines: 1,
+                                overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                          ),
+                        )),
+                      ],
+                    ]),
+                  ],
                   if (_activeEmergencyAlert != null) ...[
                     const SizedBox(height: 8),
                     DriverEmergencyBanner(
@@ -252,6 +298,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               )
                             : StationStatusCard(
                                 station: selected,
+                                onFollow: driverSession == null ? _selectBus : null,
                                 state: state,
                                 onCenter: () => _animateCameraTo(LatLng(selected.position.lat, selected.position.lon)),
                                 onClose: () => setState(() => _selectedStation = null),
@@ -284,6 +331,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
+  void _selectBus(VehicleInfo bus) {
+    final point = bus.position;
+    if (point == null || !mounted) return;
+    final target = LatLng(point.lat, point.lon);
+    if (!validPosition(target)) return;
+    setState(() {
+      _selectedId = bus.vehicleId;
+      _selectedStation = null;
+      _visualPosition = target;
+      _follow.resume();
+    });
+    _cameraTicker.stop();
+    _cameraTarget = null;
+    _mapController.move(target, 15.2);
+  }
+
+  Future<void> _showFleet(String? currentId) async {
+    final choice = await showCupertinoModalPopup<String>(
+      context: context,
+      builder: (_) => FleetSheet(currentId: currentId),
+    );
+    if (!mounted || choice == null) return;
+    final fleet = ref.read(transitControllerProvider).vehicles;
+    if (choice.isEmpty) {
+      _explore();
+      setState(() => _selectedStation = null);
+      final points = [
+        ..._routePoints,
+        for (final bus in fleet)
+          if (bus.position != null) LatLng(bus.position!.lat, bus.position!.lon),
+      ].where(validPosition).toList();
+      if (points.isNotEmpty) {
+        final height = MediaQuery.sizeOf(context).height;
+        _mapController.fitCamera(CameraFit.coordinates(
+          coordinates: points,
+          padding: EdgeInsets.fromLTRB(34, height * .24, 34, height * .42),
+          maxZoom: 15.2,
+        ));
+      }
+      return;
+    }
+    final bus = fleet.where((item) => item.vehicleId == choice).firstOrNull;
+    if (bus != null) _selectBus(bus);
+  }
+
   void _recenter() {
     setState(() {
       _follow.resume();
@@ -299,10 +391,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       context: context,
       route: state.route,
       stations: state.stations,
-      onStationSelected: (station) {
-        _showStation(station);
-        _animateCameraTo(LatLng(station.position.lat, station.position.lon));
-      },
+      onStationSelected: _showStation,
     );
   }
 
@@ -313,6 +402,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     setState(() {
       _follow.explore();
       _selectedStation = station;
+      if (widget.driverSession == null) _passengerStation = station;
     });
+    final target = LatLng(station.position.lat, station.position.lon);
+    if (_mapReady && _mapController.camera.zoom < 13.5) {
+      _mapController.move(target, 15.2);
+    } else {
+      _animateCameraTo(target);
+    }
   }
 }

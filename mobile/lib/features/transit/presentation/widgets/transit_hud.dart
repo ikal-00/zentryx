@@ -68,7 +68,8 @@ class TransitHeaderCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'Zentryx · Ruta y estaciones',
+            state.stale ? 'Sin actualizar' :
+                '${state.vehicles.where((bus) => bus.isOnline && bus.position != null).length} en servicio | Estaciones',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -154,7 +155,8 @@ class TransitStatusCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  vehicle == null ? 'Esperando unidad' : 'Unidad ${vehicle.vehicleId}',
+                  vehicle == null ? 'Esperando unidad' :
+                      'Unidad ${vehicle.number}${vehicle.simulated ? " · Simulación" : ""}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: muted),
@@ -166,7 +168,9 @@ class TransitStatusCard extends StatelessWidget {
           Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
-                'PRÓXIMA ESTACIÓN',
+                live && vehicle?.boardingAt != null
+                    ? 'EN ${vehicle!.boardingAt} · SALE EN ${vehicle.departureSeconds} s'
+                    : 'PRÓXIMA ESTACIÓN',
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
@@ -199,6 +203,9 @@ class TransitStatusCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: muted),
           ),
+          if (live && vehicle?.traffic != null)
+            Text('${(vehicle!.speedMps * 3.6).round()} km/h · Tráfico: ${vehicle.traffic}',
+                style: TextStyle(fontSize: 12, color: muted)),
           if (vehicle?.routeProgress != null && vehicle!.routeProgress! > 0) ...[
             const SizedBox(height: 8),
             ClipRRect(
@@ -209,7 +216,8 @@ class TransitStatusCard extends StatelessWidget {
                 color: CupertinoDynamicColor.resolve(ZentryxColors.line, context),
                 child: FractionallySizedBox(
                   alignment: Alignment.centerLeft,
-                  widthFactor: vehicle.routeProgress!.clamp(0.0, 1.0),
+                  widthFactor: (vehicle.direction == 'reverse'
+                      ? 1 - vehicle.routeProgress! : vehicle.routeProgress!).clamp(0.0, 1.0),
                   child: Container(color: ZentryxColors.brandStrong),
                 ),
               ),
@@ -268,11 +276,43 @@ class TransitStatusCard extends StatelessWidget {
   }
 }
 
+typedef StationArrival = ({VehicleInfo bus, double seconds});
+
+Map<String, List<StationArrival>> stationArrivals(TransitState state, StationInfo station) {
+  final groups = <String, List<StationArrival>>{};
+  if (state.stale) return groups;
+  for (final bus in state.vehicles.where((bus) => bus.isOnline)) {
+    void add(String direction, double? seconds) {
+      if (seconds == null || !seconds.isFinite || seconds < 0) return;
+      final destination = switch (direction) {
+        'forward' => state.route?.destinationName,
+        'reverse' => state.route?.originName,
+        _ => null,
+      };
+      final heading = destination == null ? 'Próximas llegadas' : 'Hacia $destination';
+      final title = bus.simulated ? '$heading · Simulación' : heading;
+      (groups[title] ??= []).add((bus: bus, seconds: seconds));
+    }
+
+    if (bus.arrivals.isEmpty && bus.isNextStation(station)) {
+      add(bus.direction, bus.etaSeconds);
+    }
+    for (final entry in bus.arrivals.entries) {
+      add(entry.key, entry.value[station.stationId]?.toDouble());
+    }
+  }
+  for (final group in groups.values) {
+    group.sort((a, b) => a.seconds.compareTo(b.seconds));
+  }
+  return groups;
+}
+
 class StationStatusCard extends StatelessWidget {
   const StationStatusCard({
     required this.station,
     required this.state,
     required this.onCenter,
+    this.onFollow,
     required this.onClose,
     super.key,
   });
@@ -280,13 +320,12 @@ class StationStatusCard extends StatelessWidget {
   final StationInfo station;
   final TransitState state;
   final VoidCallback onCenter;
+  final ValueChanged<VehicleInfo>? onFollow;
   final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
-    final vehicle = state.vehicle;
-    final next = vehicle?.isNextStation(station) == true;
-    final live = _live(state);
+    final groups = stationArrivals(state, station);
     final ink = CupertinoDynamicColor.resolve(ZentryxColors.ink, context);
     final muted = CupertinoDynamicColor.resolve(ZentryxColors.muted, context);
 
@@ -350,45 +389,41 @@ class StationStatusCard extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 8),
-          if (next) ...[
+          if (onFollow != null)
+            Text('Mi estación · Selección manual',
+                style: TextStyle(fontSize: 12, color: muted)),
+          if (groups.isEmpty)
+            Text(state.stale ? 'Sin conexión · llegadas en pausa' :
+                'Llegadas a esta estación aún no disponibles.',
+                style: TextStyle(fontSize: 13, color: muted)),
+          for (final group in groups.entries) ...[
+            const SizedBox(height: 8),
+            Text(group.key, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ink)),
+            const SizedBox(height: 4),
             Container(
-              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: CupertinoDynamicColor.resolve(ZentryxColors.selection, context),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Row(
-                children: [
-                  const Icon(CupertinoIcons.bus, size: 20, color: ZentryxColors.brandStrong),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Unidad ${vehicle!.vehicleId} · ${live ? etaLabel(vehicle.etaSeconds) : 'ETA no disponible'}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                            color: CupertinoDynamicColor.resolve(ZentryxColors.onSelection, context),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Ocupación ${occupancyLabel(vehicle.occupancyLevel)} · ${live ? 'En vivo' : 'Últimos datos'}',
-                          style: TextStyle(fontSize: 12, color: muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              child: Row(children: [
+                for (final arrival in group.value.take(3))
+                  Expanded(child: CupertinoButton(
+                    padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+                    minimumSize: const Size(44, 44),
+                    onPressed: onFollow == null ? null : () => onFollow!(arrival.bus),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(arrival.seconds == 0 && arrival.bus.boardingAt != null
+                          ? 'En andén' : etaLabel(arrival.seconds),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: ink)),
+                      const SizedBox(height: 2),
+                      Text('Unidad ${arrival.bus.number}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: muted, fontWeight: FontWeight.w600)),
+                    ]),
+                  )),
+              ]),
             ),
-          ] else
-            Text(
-              'Llegadas a esta estación aún no disponibles.',
-              style: TextStyle(fontSize: 13, color: muted),
-            ),
+          ],
           if (state.alerts.isNotEmpty) _AlertsButton(state: state),
           const SizedBox(height: 4),
           CupertinoButton(

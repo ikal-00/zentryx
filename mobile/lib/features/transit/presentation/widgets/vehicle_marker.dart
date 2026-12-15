@@ -8,6 +8,10 @@ import '../motion/vehicle_motion.dart';
 
 class AnimatedVehicleLayer extends StatefulWidget {
   const AnimatedVehicleLayer({
+    required this.number,
+    required this.reverse,
+    required this.selected,
+    required this.onTap,
     required this.target,
     required this.headingDeg,
     required this.online,
@@ -16,6 +20,10 @@ class AnimatedVehicleLayer extends StatefulWidget {
     this.accuracyM,
     super.key,
   });
+  final String number;
+  final bool reverse;
+  final bool selected;
+  final VoidCallback? onTap;
   final LatLng target;
   final double headingDeg;
   final bool online;
@@ -38,15 +46,13 @@ class _AnimatedVehicleLayerState extends State<AnimatedVehicleLayer>
     super.initState();
     _motion = VehicleMotion(widget.target, widget.headingDeg, timestamp: widget.timestamp);
     _clock.start();
-    _controller = AnimationController(vsync: this, value: 1)
-      ..addListener(_publishPosition);
+    _controller = AnimationController(vsync: this, value: 1)..addListener(_publishPosition);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _publishPosition();
     });
   }
 
-  void _publishPosition() =>
-      widget.onVisualPosition(_motion.sample(_controller.value).position);
+  void _publishPosition() => widget.onVisualPosition(_motion.sample(_controller.value).position);
 
   @override
   void didUpdateWidget(covariant AnimatedVehicleLayer oldWidget) {
@@ -87,20 +93,76 @@ class _AnimatedVehicleLayerState extends State<AnimatedVehicleLayer>
         ),
         builder: (context, child) {
           final pose = _motion.sample(_controller.value);
-          return IgnorePointer(child: MarkerLayer(markers: [
-            Marker(
-              point: pose.position,
-              width: 58,
-              height: 58,
-              child: Semantics(
-                label: widget.online ? 'Autobús en vivo' : 'Última ubicación del autobús',
-                child: Transform.rotate(
-                  angle: pose.heading * math.pi / 180,
-                  child: child,
+          final compact = MapCamera.of(context).zoom < 13.5;
+          final color = !widget.online
+              ? ZentryxColors.busOffline
+              : widget.selected
+                  ? ZentryxColors.brandStrong
+                  : const Color(0xff203249);
+          final badge = Container(
+            height: 24,
+            constraints: const BoxConstraints(minWidth: 34),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: ZentryxColors.white, width: 2),
+            ),
+            child: FittedBox(
+                child: Text(widget.number,
+                    style: const TextStyle(
+                        color: ZentryxColors.white, fontSize: 13, fontWeight: FontWeight.w800))),
+          );
+          final button = Semantics(
+            button: widget.onTap != null,
+            selected: widget.selected,
+            label: 'Unidad ${widget.number}, ${widget.online ? "en servicio" : "última posición"}',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onTap,
+              child: compact
+                  ? Column(
+                      verticalDirection:
+                          widget.reverse ? VerticalDirection.up : VerticalDirection.down,
+                      children: [badge, Container(color: color, width: 2, height: 20)],
+                    )
+                  : Column(children: [
+                      badge,
+                      Transform.rotate(angle: pose.heading * math.pi / 180, child: child),
+                    ]),
+            ),
+          );
+          // Keep the geographic anchor free to tap the station during boarding.
+          return MarkerLayer(markers: [
+            if (compact)
+              Marker(
+                point: pose.position,
+                width: 44,
+                height: 44,
+                alignment: widget.reverse ? Alignment.bottomCenter : Alignment.topCenter,
+                child: button,
+              )
+            else
+              Marker(
+                point: pose.position,
+                width: 78,
+                height: 82,
+                alignment: Alignment(widget.reverse ? -1 : 1, -24 / 82),
+                child: Row(
+                  textDirection: widget.reverse ? TextDirection.rtl : TextDirection.ltr,
+                  children: [
+                    IgnorePointer(
+                        child: Container(
+                      width: 20,
+                      height: 3,
+                      margin: const EdgeInsets.only(top: 24),
+                      color: color,
+                    )),
+                    SizedBox(width: 58, child: button),
+                  ],
                 ),
               ),
-            ),
-          ]));
+          ]);
         },
       );
 }
@@ -114,28 +176,32 @@ class ZentryxBusPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 58, size.height / 58);
-    final body = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(14, 5, 30, 48), const Radius.circular(9));
+    final body =
+        RRect.fromRectAndRadius(const Rect.fromLTWH(14, 5, 30, 48), const Radius.circular(9));
     canvas.drawShadow(Path()..addRRect(body), ZentryxColors.busShadow, 5, true);
     final paint = Paint();
     // White separation, blue body, turquoise roof and unmistakable windshield.
     canvas.drawRRect(body.inflate(2.5), paint..color = ZentryxColors.white);
     canvas.drawRRect(body, paint..color = ZentryxColors.busBody);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(const Rect.fromLTWH(18, 8, 22, 40), const Radius.circular(6)),
-      paint..color = online ? ZentryxColors.busRoof : ZentryxColors.busOffline);
+        RRect.fromRectAndRadius(const Rect.fromLTWH(18, 8, 22, 40), const Radius.circular(6)),
+        paint..color = online ? ZentryxColors.busRoof : ZentryxColors.busOffline);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(const Rect.fromLTWH(19, 12, 20, 9), const Radius.circular(3)),
-      paint..color = ZentryxColors.busGlass);
-    canvas.drawLine(const Offset(21, 14), const Offset(31, 14),
-      paint..color = ZentryxColors.busReflection..strokeWidth = 2);
+        RRect.fromRectAndRadius(const Rect.fromLTWH(19, 12, 20, 9), const Radius.circular(3)),
+        paint..color = ZentryxColors.busGlass);
+    canvas.drawLine(
+        const Offset(21, 14),
+        const Offset(31, 14),
+        paint
+          ..color = ZentryxColors.busReflection
+          ..strokeWidth = 2);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(const Rect.fromLTWH(23, 26, 12, 13), const Radius.circular(3)),
-      paint..color = ZentryxColors.busRoofHighlight);
+        RRect.fromRectAndRadius(const Rect.fromLTWH(23, 26, 12, 13), const Radius.circular(3)),
+        paint..color = ZentryxColors.busRoofHighlight);
     for (final x in [11.0, 43.0]) {
       canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(x, 15, 4, 7), const Radius.circular(2)),
-        paint..color = ZentryxColors.busBody);
+          RRect.fromRectAndRadius(Rect.fromLTWH(x, 15, 4, 7), const Radius.circular(2)),
+          paint..color = ZentryxColors.busBody);
     }
     for (final x in [19.0, 36.0]) {
       canvas.drawCircle(Offset(x, 9), 1.5, paint..color = ZentryxColors.white);

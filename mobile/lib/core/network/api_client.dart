@@ -43,6 +43,12 @@ class ApiClient {
             .toList(growable: false);
       });
 
+  Future<List<VehicleInfo>> fetchVehicles() => _guard(() async {
+        final response = await _dio.get<Map<String, dynamic>>('/v1/vehicles');
+        final rows = _requireMap(response.data)['vehicles'] as List;
+        return rows.cast<Map<String, dynamic>>().map(VehicleInfo.fromJson).toList();
+      });
+
   Future<VehicleInfo> fetchVehicle(String vehicleId) => _guard(() async {
         final response =
             await _dio.get<Map<String, dynamic>>('/v1/vehicles/$vehicleId');

@@ -101,7 +101,13 @@ Devuelve todas las estaciones activas con `station_id`, `name`, `position` y `ac
 
 ### GET `/v1/vehicles`
 
-Devuelve `{"vehicles":[...]}`.
+Devuelve `{"vehicles":[...]}`. Flutter filtra por `route_id` y usa `vehicle_id` para mantener el seguimiento entre actualizaciones.
+
+El campo opcional `navigation.arrivals` agrupa los segundos hasta cada estación por sentido e identificador. Por ejemplo, `{"forward":{"stop-1":90,"stop-2":170}}`. Una estación ausente carece de pronóstico. El cliente descarta pronósticos de unidades desconectadas o datos antiguos.
+
+- En el servidor, la proyección incluye las estaciones por delante en el sentido actual y usa `eta_speed_mps`, sin añadir tiempos de parada.
+- En la demo, `direction_source` vale `simulation`. Los tiempos incluyen tráfico por tramo y paradas de 15 a 30 segundos. Cada unidad publica su siguiente visita en cada sentido, incluso tras dar la vuelta. En las terminales se publica solo el sentido de salida. Cero indica que se puede abordar. `boarding_at` y `departure_seconds` informan la estación y los segundos restantes durante la parada. `traffic` describe el tramo que sigue.
+- En la lista de estaciones de la demo, `simulated_segment_seconds` representa el recorrido desde la anterior en sentido de ida, sin espera en andén.
 
 ### GET `/v1/vehicles/{vehicle_id}`
 

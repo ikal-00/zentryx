@@ -12,9 +12,39 @@ Cliente móvil nativo multiplataforma de Zentryx construido con Flutter.
 - Animaciones funcionales y suaves sin comprometer batería o estabilidad.
 - Mantener la app utilizable cuando la API se desconecta mostrando el último estado válido.
 
+## Demo de flota en iOS
+
+En un Mac con Flutter, Python 3.10 o posterior, Xcode y un simulador de iPhone instalado, ejecuta desde la raíz del repositorio:
+
+```bash
+python3 scripts/ios_demo.py
+```
+
+El comando busca un iPhone simulado encendido o inicia uno disponible, levanta la API local en un puerto libre y abre Zentryx. Mantén la terminal abierta. Pulsa `r` para recargar Flutter y `q` para cerrar la sesión y el servidor. Puedes elegir el simulador con `--udid <identificador>` de `xcrun simctl list devices available`.
+
+Para verificar en el simulador las ocho unidades, las llegadas, el seguimiento y el regreso a la estación, ejecuta `python3 scripts/ios_demo.py --test`. Es la misma prueba del flujo de macOS.
+
+Un iPhone físico requiere firma en Xcode y una API accesible desde el teléfono. En `mobile/`, ejecuta `flutter run -d <id-del-iPhone> --dart-define=ZENTRYX_API_BASE_URL=<URL-del-servidor>`. La dirección de bucle local del simulador no conecta el iPhone físico al Mac.
+
+## Demo de flota en Android Studio
+
+Con el emulador iniciado, ejecuta desde la raíz del repositorio en PowerShell:
+
+```powershell
+$env:HOST = "127.0.0.1"
+$env:PORT = "5051"
+python -X utf8 scripts/mock_server.py
+```
+
+En otra terminal desde `mobile/`, ejecuta `flutter run -d emulator-5554 --dart-define=ZENTRYX_API_BASE_URL=http://10.0.2.2:5051`. Ajusta el identificador según `flutter devices`. Si ya hay un simulador en ese puerto, reutilízalo.
+
+## Probar la flota en ambas plataformas
+
+En modo pasajero, abre **Unidades** para seguir un autobús o ver toda la línea. Selecciona una estación en el mapa o en el listado para consultar hasta tres llegadas por sentido. Toca un tiempo para seguir la unidad y usa **Mi estación** para volver. La selección es temporal y manual, sin GPS del teléfono.
+
 ## Backend compartido
 
-Por defecto se usa:
+Para usar el servidor privado, configura `ZENTRYX_API_BASE_URL` con esta dirección:
 
 ```text
 http://100.72.215.34:5000
