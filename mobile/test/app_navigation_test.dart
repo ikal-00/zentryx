@@ -159,6 +159,10 @@ void main() {
       await tester.tap(find.text('Modo conductor'));
       await tester.pumpAndSettle();
 
+      expect(find.text('Código de turno'), findsOneWidget);
+      await _reveal(tester, find.text('Demo local de INE y QR'));
+      await tester.tap(find.text('Demo local de INE y QR'));
+      await tester.pumpAndSettle();
       expect(find.text('Verificación de Operador'), findsOneWidget);
       await _reveal(tester, find.text('Folio 84021 · MEX-1234'));
       await tester.tap(find.text('Folio 84021 · MEX-1234'));

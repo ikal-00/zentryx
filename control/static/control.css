@@ -121,3 +121,15 @@ dialog::backdrop{background:#15141b60;backdrop-filter:blur(4px)}
 }
 @media(max-width:380px){header .logo span{display:none}}
 @media(prefers-reduced-motion:reduce){#map .leaflet-marker-icon{transition:none}}
+
+#shifts{margin-left:auto;font-size:14px;color:var(--red);padding:9px 14px;background:var(--soft);border-radius:12px}
+#status{margin-left:0}
+#invite,#records button{margin-top:10px;color:var(--red);font-size:14px}
+#records{margin-top:16px;max-height:65vh;overflow:auto}
+#records section{border-top:1px solid var(--line);padding:14px 0}
+#history .row button{font-size:23px}
+#accessCode p{margin-top:12px;font-size:14px}
+#accessCode output{display:block;text-align:center;font:700 23px monospace;background:var(--soft);color:var(--red);padding:12px;margin:14px 0;letter-spacing:.08em;border-radius:12px}
+#shiftState,.shiftTag{color:var(--green)}
+.bus>span:nth-child(2) small.shiftTag:before{display:none}
+@media(max-width:480px){header .logo span{display:none}#shifts{padding:7px}}

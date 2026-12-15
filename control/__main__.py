@@ -18,7 +18,7 @@ DATA = os.getenv("CONTROL_DB", str(Path(__file__).parent / "instance" / "control
 
 def create_app(path=DATA, api=None):
     app = Flask(__name__, static_folder=None)
-    app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
+    app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost", "10.0.2.2"]
     if api is None:
         api = os.getenv("CONTROL_API", "").rstrip("/")
     if not api:

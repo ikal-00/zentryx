@@ -25,6 +25,8 @@ def connect(path):
 
 
 def install(app, path, vehicle_exists, *, local_setup=False, secure=True):
+    from .shifts import SCHEMA
+
     path = Path(path).resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     db = connect(path)
@@ -43,6 +45,7 @@ def install(app, path, vehicle_exists, *, local_setup=False, secure=True):
                 operator TEXT NOT NULL, updated_by INTEGER NOT NULL REFERENCES users(id),
                 updated_at INTEGER NOT NULL, version TEXT NOT NULL);
         """)
+        db.executescript(SCHEMA)
     finally:
         db.close()
     app.config.update(CONTROL_DB=path, CONTROL_EXISTS=vehicle_exists,
@@ -85,9 +88,10 @@ def check_access():
             abort(403)
         if not isinstance(request.get_json(silent=True), dict):
             abort(400)
-    if request.endpoint in ("control.login", "control.setup", "control.token"):
+    if request.endpoint in ("control.login", "control.setup", "control.token",
+                            "control.start_shift", "control.current_shift", "control.end_shift"):
+        # Driver endpoints check a separate bearer and can never issue panel credentials.
         return
-
     token = request.cookies.get(COOKIE, "")
     if "Authorization" in request.headers:
         scheme, _, value = request.headers["Authorization"].partition(" ")
@@ -97,6 +101,11 @@ def check_access():
         SELECT id,username,display_name,role FROM users JOIN sessions ON users.id=sessions.user_id
         WHERE digest=? AND expires>?
     """, (g.session_hash, time.time())).fetchone() if token else None
+    if not g.user and request.endpoint == "transit":
+        from .shifts import active_driver
+
+        active_driver()
+        return
     if not g.user and request.endpoint != "control.index":
         abort(401)
 
@@ -215,6 +224,8 @@ def logout():
 
 @panel.route("/v1/control/vehicles/<vehicle_id>/assignment", methods=["GET", "PUT", "DELETE"])
 def assignment(vehicle_id):
+    from .shifts import busy, expire
+
     db = database()
     if request.method == "GET":
         row = db.execute("SELECT vehicle_id,folio,operator,updated_at,version FROM assignments "
@@ -227,13 +238,17 @@ def assignment(vehicle_id):
     try:
         with db:
             db.execute("BEGIN IMMEDIATE")
+            expire(db, int(time.time()))
+            proposed = None if request.method == "DELETE" else field("folio", 40).upper()
+            if busy(db, vehicle_id, proposed):
+                return {"error": "Finaliza el turno activo antes de cambiar la asignación."}, 409
             row = db.execute("SELECT version FROM assignments WHERE vehicle_id=?", (vehicle_id,)).fetchone()
             if request.json.get("version") != (row["version"] if row else None):
                 return {"error": "La asignación cambió. Vuelve a abrir la unidad."}, 409
             if request.method == "DELETE":
                 db.execute("DELETE FROM assignments WHERE vehicle_id=?", (vehicle_id,))
             else:
-                folio = field("folio", 40).upper()
+                folio = proposed
                 if not re.fullmatch(r"[A-Z0-9_-]+", folio):
                     abort(400)
                 db.execute("""
@@ -243,6 +258,7 @@ def assignment(vehicle_id):
                     updated_at=excluded.updated_at, version=excluded.version
                 """, (vehicle_id, folio, field("operator"), g.user["id"], int(time.time()),
                       secrets.token_hex(12)))
+            db.execute("DELETE FROM shift_codes WHERE vehicle_id=? OR folio=?", (vehicle_id, proposed))
     except sqlite3.IntegrityError:
         return {"error": "El folio ya está asignado a otra unidad."}, 409
     return {"ok": True}

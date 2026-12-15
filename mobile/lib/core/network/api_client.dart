@@ -13,14 +13,18 @@ class ZentryxApiException implements Exception {
 }
 
 class ApiClient {
-  ApiClient(String baseUrl)
+  ApiClient(String baseUrl, {String? driverToken})
       : _dio = Dio(
           BaseOptions(
             baseUrl: baseUrl.replaceFirst(RegExp(r'/+$'), ''),
             connectTimeout: const Duration(seconds: 4),
             receiveTimeout: const Duration(seconds: 4),
             sendTimeout: const Duration(seconds: 4),
-            headers: const {'Accept': 'application/json'},
+            followRedirects: driverToken == null,
+            headers: {
+              'Accept': 'application/json',
+              if (driverToken != null) 'Authorization': 'Bearer $driverToken',
+            },
           ),
         );
 

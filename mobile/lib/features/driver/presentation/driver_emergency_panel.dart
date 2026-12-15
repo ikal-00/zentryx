@@ -38,7 +38,7 @@ class DriverEmergencyBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Alerta enviada a Central con coordenadas actuales',
+                  'Simulación SOS · Aviso local',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -153,11 +153,11 @@ class _DriverEmergencyPanelState extends State<DriverEmergencyPanel> {
     final lon = widget.vehicle?.position?.lon ?? -99.16299;
     final station = widget.vehicle?.nextStationName ?? 'Corredor L2';
     final msg =
-        'Op. #${widget.session.folio} · ${widget.session.unitPlate} (${widget.vehicle?.vehicleId ?? "unit-demo-01"}) · GPS (${lat.toStringAsFixed(4)}, ${lon.toStringAsFixed(4)}) · $station · Vía $method';
+        'Op. #${widget.session.folio} · ${widget.session.unitPlate} (${widget.vehicle?.vehicleId ?? widget.session.economicNumber}) · GPS (${lat.toStringAsFixed(4)}, ${lon.toStringAsFixed(4)}) · $station · Vía $method';
     setState(() {
       _holdProgress = 0.0;
       _sliderValue = 0.0;
-      _hintText = '✓ Alerta enviada a Central C5 con coordenadas en vivo.';
+      _hintText = 'Prueba local. No se contactó a servicios de emergencia.';
     });
     widget.onEmergencyDispatched(msg);
   }
@@ -188,7 +188,9 @@ class _DriverEmergencyPanelState extends State<DriverEmergencyPanel> {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  'CONDUCTOR VERIFICADO · ${widget.session.unitPlate}',
+                  widget.session.authMethod == 'control'
+                      ? 'EN TURNO · ${widget.session.unitPlate}'
+                      : 'DEMO · ${widget.session.unitPlate}',
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
@@ -196,17 +198,22 @@ class _DriverEmergencyPanelState extends State<DriverEmergencyPanel> {
                   ),
                 ),
               ),
-              const Spacer(),
-              Text(
+              const SizedBox(width: 8),
+              Expanded(child: Text(
                 'Folio #${widget.session.folio}',
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: ink,
                 ),
-              ),
+              )),
             ],
           ),
+          if (widget.session.authMethod == 'control')
+            Text('${widget.session.operatorName} · ${widget.session.economicNumber}',
+                style: TextStyle(fontSize: 13, color: ink)),
           const SizedBox(height: 8),
           GestureDetector(
             onTap: _onSingleTapWarning,
@@ -249,7 +256,7 @@ class _DriverEmergencyPanelState extends State<DriverEmergencyPanel> {
                           ),
                         ),
                         Text(
-                          'Mantener presionado por 3 segundos',
+                          'Simulación local · Mantén pulsado 3 segundos',
                           style: TextStyle(
                             fontSize: 11,
                             color: ZentryxColors.brandSoft,

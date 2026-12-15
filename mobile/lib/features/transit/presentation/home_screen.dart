@@ -21,10 +21,12 @@ class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({
     this.tileProvider,
     this.driverSession,
+    this.onEndShift,
     super.key,
   });
   final TileProvider? tileProvider;
   final DriverSession? driverSession;
+  final VoidCallback? onEndShift;
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
@@ -98,7 +100,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final snapshot = ref.watch(transitControllerProvider).copyWith(selectedVehicleId: _selectedId);
+    final transit = ref.watch(transitControllerProvider);
+    final linkedId = widget.onEndShift == null ? null : widget.driverSession?.economicNumber;
+    final snapshot = transit.copyWith(
+      selectedVehicleId: linkedId ?? _selectedId,
+      vehicles: linkedId == null ? null : transit.vehicles.where((bus) => bus.vehicleId == linkedId).toList(),
+    );
     final currentId = snapshot.vehicle?.vehicleId;
     final state = snapshot.copyWith(alerts: snapshot.alerts
         .where((alert) => alert.vehicleId == null || alert.vehicleId == currentId).toList());
@@ -118,7 +125,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       navigationBar: Navigator.of(context).canPop()
           ? CupertinoNavigationBar(
               transitionBetweenRoutes: false,
+              automaticallyImplyLeading: widget.onEndShift == null,
+              trailing: widget.onEndShift == null ? null : CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: widget.onEndShift,
+                child: const Text('Finalizar turno', style: TextStyle(fontSize: 14)),
+              ),
               middle: Text(
+                widget.onEndShift != null ? driverSession!.unitPlate :
                 driverSession != null
                     ? 'Modo conductor · ${driverSession.unitPlate}'
                     : 'Modo pasajero',

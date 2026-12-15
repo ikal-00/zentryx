@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:zentryx_mobile/features/driver/presentation/driver_access.dart';
 import 'package:zentryx_mobile/features/driver/domain/driver_session.dart';
 import 'package:zentryx_mobile/features/driver/presentation/driver_verification_screen.dart';
 import 'package:zentryx_mobile/features/transit/presentation/home_screen.dart';
@@ -9,6 +10,7 @@ abstract final class AppRoutes {
   static const welcome = '/';
   static const passenger = '/passenger';
   static const driverVerify = '/driver-verify';
+  static const driverDemo = '/driver-demo';
   static const driverMap = '/driver-map';
 
   static Route<void> generate(RouteSettings settings) =>
@@ -16,7 +18,10 @@ abstract final class AppRoutes {
         settings: settings,
         builder: (context) => switch (settings.name) {
           passenger => const HomeScreen(),
-          driverVerify => DriverVerificationScreen(
+          driverVerify => DriverAccess(
+            onDemo: () => Navigator.of(context).pushReplacementNamed(driverDemo),
+          ),
+          driverDemo => DriverVerificationScreen(
             onVerified: (session) => Navigator.of(context).pushReplacementNamed(
               driverMap,
               arguments: session,

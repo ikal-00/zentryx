@@ -17,7 +17,16 @@ El proceso local lee la flota, rutas, estaciones y alertas de esa API. Los cambi
 
 Para que el propio backend Flask sirva la página y sea la autoridad de las asignaciones, define `CONTROL_DB` con la ruta absoluta a la base SQLite en un directorio privado persistente y escribible por el servicio. Si usas contenedores, monta el directorio completo en un volumen. Ejecuta `python -m control create-admin` en ese entorno para crear la cuenta inicial desde consola. Inicia el backend habitual y sirve el sitio por HTTPS. La configuración integrada usa cookies Secure y deshabilita el alta inicial desde la web. Si usas un proxy, conserva el host y el esquema HTTPS en las solicitudes que recibe la aplicación.
 
-Las asignaciones se crean manualmente en la ficha de cada unidad. El folio identifica a un operador y solo puede estar activo en una unidad a la vez. La verificación simulada del conductor en Flutter es independiente. Usa datos de prueba en la demo.
+## Iniciar y cerrar un turno desde Flutter
+
+1. En Control, entra con una cuenta de administrador, selecciona la unidad y pulsa **Generar código de turno**. Indica nombre, folio y placas. Si ya existe una asignación manual, debe coincidir con el responsable autorizado.
+2. Entrega el código de 10 caracteres al conductor. Vence en 15 minutos. Volver a generarlo sustituye los códigos anteriores del mismo folio, placa o unidad.
+3. En **Modo conductor** introduce el folio y el código. Al aceptarlos, el servidor registra la hora y la unidad. El mapa del conductor consulta la misma telemetría que Control. La opción **Demo local de INE y QR** sirve para practicar por separado.
+4. En **Turnos** aparecen los ingresos activos y los 50 cierres más recientes. La ficha de la unidad muestra quién está en turno. Para salir, pulsa **Finalizar turno** en la app o en Control como administrador. El historial conserva la hora de salida. Una asignación manual previa sigue disponible al cerrar el turno.
+
+El token se conserva en memoria y caduca a las ocho horas. Si se cierra el proceso de la app sin registrar la salida, el administrador puede finalizar el turno en Control. Solo se admite un turno activo por folio, placa y unidad.
+
+Con una API local, Flutter usa Control en `http://10.0.2.2:5080` para el emulador Android y `http://127.0.0.1:5080` para el simulador iOS del mismo Mac. Para teléfonos físicos u otro servidor, configura `--dart-define=ZENTRYX_CONTROL_URL=https://tu-servidor` con la URL del backend integrado. Las operaciones del conductor usan `/v1/driver/shifts`, `/v1/driver/shift` y `/v1/driver/shift/end` con un token independiente de las sesiones del panel. El SOS y la captura de INE son simulaciones locales.
 
 ## API privada
 

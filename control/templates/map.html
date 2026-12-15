@@ -8,6 +8,7 @@
 {% set admin = user.role=='admin' %}
 <header>
   {{logo()}}
+  <button id="shifts">Turnos</button>
   <div id="status" role="status">Conectando…</div>
   <button id="profile" aria-expanded="false" aria-controls="menu">
     <b>{{user.display_name[:1]|upper}}</b>
@@ -40,12 +41,34 @@
       <section id="responsible">
         <div class="row"><strong>Responsable de la unidad</strong>{% if admin %}<button id="edit" disabled>Asignar</button>{% endif %}</div>
         <p id="person"></p>
+        <p id="shiftState"></p>
+        {% if admin %}<button id="invite" disabled>Generar código de turno</button>{% endif %}
       </section>
       <button id="follow" class="primary">Seguir unidad</button>
     </article>
   </section>
 </main>
+<dialog id="history">
+  <div class="row"><h2>Turnos</h2><button class="dismiss" aria-label="Cerrar turnos">×</button></div>
+  <div id="records"></div>
+</dialog>
 {% if admin %}
+<dialog id="accessCode"><form>
+  <h2></h2>
+  <label>Nombre del conductor<input name="operator" required maxlength="80"></label>
+  <label>Folio<input name="folio" required maxlength="40" pattern="[a-zA-Z0-9_\-]+"></label>
+  <label>Placas<input name="plate" required minlength="3" maxlength="16" pattern="[a-zA-Z0-9\-]+" placeholder="MEX-1234"></label>
+  <p>El código sustituye al anterior de esta unidad, folio o placa.</p>
+  <p class="error" role="alert"></p>
+  <button class="primary">Generar código</button>
+  <button type="button" class="cancel">Cancelar</button>
+</form>
+<section hidden>
+  <h2>Código de turno</h2>
+  <output></output>
+  <p>El conductor tiene 15 minutos para ingresar su folio y este código en la app. Es de un solo uso.</p>
+  <button class="primary dismiss">Listo</button>
+</section></dialog>
 <dialog id="assign"><form>
   <h2></h2>
   <label>Nombre del responsable<input name="operator" required maxlength="80"></label>

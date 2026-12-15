@@ -57,3 +57,49 @@ class ControlTests(unittest.TestCase):
         with db:
             db.execute("UPDATE sessions SET expires=0")
         self.assertEqual(client.get(self.route, headers=headers).status_code, 401)
+
+    def test_driver_shift_lifecycle(self):
+        admin = self.client
+        admin.post("/v1/control/login", json=self.admin)
+        endpoint = "/v1/control/vehicles/unit-demo-03"
+        issue = admin.post(endpoint + "/code", json={**self.data, "plate": "MEX-2048"})
+        self.assertEqual(issue.status_code, 201)
+        driver = self.app.test_client()
+        headers = {"Authorization": "Bearer " + secrets.token_hex(32)}
+        access = {"folio": self.data["folio"], "code": issue.json["code"]}
+        start = "/v1/driver/shifts"
+        self.assertEqual(driver.post(start, json=access).status_code, 401)
+        response = driver.post(start, headers=headers, json=access)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json["vehicle_id"], "unit-demo-03")
+        self.assertEqual(driver.post(start, headers=headers, json=access).json, response.json)
+        replay = {"Authorization": "Bearer " + secrets.token_hex(32)}
+        self.assertEqual(driver.post(start, headers=replay, json=access).status_code, 401)
+        self.assertEqual(driver.get("/v1/control/shifts", headers=headers).status_code, 401)
+        self.assertEqual(driver.get(endpoint + "/assignment", headers=headers).status_code, 401)
+        fleet = driver.get("/v1/vehicles", headers=headers)
+        self.assertEqual(fleet.status_code, 200)
+        self.assertNotIn(self.data["operator"], fleet.text)
+        self.assertEqual(admin.get("/v1/control/shifts").json["shifts"], [response.json])
+        self.assertEqual(admin.put(self.route, json=self.data).status_code, 409)
+        self.assertEqual(driver.post("/v1/driver/shift/end", headers=headers, json={}).status_code, 200)
+        self.assertEqual(driver.get("/v1/vehicles", headers=headers).status_code, 401)
+        self.assertEqual(admin.get("/v1/control/shifts").json["shifts"], [])
+        history = admin.get("/v1/control/shifts?history=1").json["shifts"]
+        self.assertEqual(history[0]["reason"], "driver")
+
+    def test_code_replacement_and_admin_close(self):
+        c = self.client
+        c.post("/v1/control/login", json=self.admin)
+        endpoint = "/v1/control/vehicles/unit-demo-02/code"
+        driver = self.app.test_client()
+        headers = {"Authorization": "Bearer " + secrets.token_hex(32)}
+        data = {**self.data, "plate": "MEX-2048"}
+        first, second = [c.post(endpoint, json=data).json["code"] for _ in range(2)]
+        for code, status in [(first, 401), (second, 201)]:
+            response = driver.post("/v1/driver/shifts", headers=headers,
+                                   json={"code": code, "folio": data["folio"]})
+            self.assertEqual(response.status_code, status)
+        close = f"/v1/control/shifts/{response.json['id']}/end"
+        self.assertEqual(c.post(close, json={}).status_code, 200)
+        self.assertEqual(driver.get("/v1/driver/shift", headers=headers).status_code, 401)

@@ -21,6 +21,10 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
 }).addTo(map);
 let bounds, selected, assignment, following=false, stale=false, alerts=[], fleet=[], stations=[];
 let assignmentRequest=0;
+let activeShifts = new Map();
+let shiftsReady = false;
+let shiftRequest = 0;
+let assignmentReady = false;
 const markers = new Map();
 const rows = new Map();
 const mobile = () => window.matchMedia('(max-width:800px)').matches;
@@ -112,6 +116,10 @@ function render() {
       '<small>Hacia '+safe(to(bus))+'</small></span><span>'+safe(stale ? '—' :
       n.boarding_at ? 'En andén' : eta(n.eta_seconds))+'<small>'+safe(n.boarding_at ||
       n.next_station?.name || 'Sin estación')+'</small></span>';
+    if (activeShifts.has(id)) {
+      row.querySelector('span:nth-child(2)').insertAdjacentHTML('beforeend',
+        '<small class="shiftTag">En turno · '+safe(activeShifts.get(id).operator)+'</small>');
+    }
     const rev=n.direction==='reverse';
     const iconKey=String(active)+rev;
     let marker=markers.get(id);
@@ -215,14 +223,18 @@ async function loadAssignment(id) {
   const serial=++assignmentRequest;
   const edit=$('#edit');
   if (edit) edit.disabled=true;
+  assignmentReady=false;
+  assignment=null;
+  showShift();
   $('#person').textContent='Consultando…';
   try {
     const result=await api(assignmentPath(id));
     if (selected!==id || serial!==assignmentRequest) return;
     assignment=result.assignment;
-    $('#person').textContent=assignment ? assignment.operator+' · Folio '+assignment.folio : 'Sin asignar';
+    assignmentReady=true;
+    showShift();
     if (edit) {
-      edit.disabled=false;
+      edit.disabled=activeShifts.has(id) || !shiftsReady;
       edit.textContent=assignment?'Editar':'Asignar';
     }
   } catch {
@@ -257,11 +269,106 @@ if ($('#edit')) {
     } catch(e) { $('#assign .error').textContent=e.message; }
   };
 }
+function timeLabel(seconds) {
+  return new Date(seconds*1000).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'});
+}
+
+function showShift() {
+  if (!selected) return;
+  const active=activeShifts.get(selected);
+  if (assignmentReady || active) {
+    const current=active || assignment;
+    $('#person').textContent=current ? current.operator+' · Folio '+current.folio : 'Sin asignar';
+  }
+  $('#shiftState').textContent=!shiftsReady ? 'Estado del turno pendiente' : active
+    ? active.plate+' · En turno desde '+timeLabel(active.started) : 'Sin turno activo';
+  if ($('#invite')) {
+    $('#edit').hidden=!!active;
+    $('#edit').disabled=!assignmentReady || !shiftsReady || !!active;
+    $('#invite').hidden=!!active;
+    $('#invite').disabled=!assignmentReady || !shiftsReady;
+  }
+}
+
+function drawHistory(shifts) {
+  const records=$('#records');
+  records.replaceChildren();
+  if (!shifts.length) records.textContent='Todavía no hay ingresos de conductores.';
+  for (const shift of shifts) {
+    const item=document.createElement('section');
+    const end=shift.ended ? timeLabel(shift.ended) : 'En turno';
+    item.innerHTML='<strong>Unidad '+safe(number(shift))+' · '+safe(shift.plate)+'</strong>'+
+      '<p>'+safe(shift.operator)+' · Folio '+safe(shift.folio)+'</p>'+
+      '<small>'+timeLabel(shift.started)+' → '+end+'</small>';
+    if (!shift.ended && $('#invite')) {
+      const button=document.createElement('button');
+      button.textContent='Finalizar turno';
+      button.onclick=async()=>{
+        if (!confirm('¿Finalizar el turno de '+shift.operator+'?')) return;
+        try {
+          await api('control/shifts/'+shift.id+'/end','POST',{});
+          await refreshShifts();
+          render();
+        } catch { toast('No se pudo cerrar el turno'); }
+      };
+      item.append(button);
+    }
+    records.append(item);
+  }
+}
+async function refreshShifts() {
+  const request=++shiftRequest;
+  const history=$('#history').open;
+  try {
+    const data=await api('control/shifts'+(history?'?history=1':''));
+    if (request!==shiftRequest) return;
+    activeShifts=new Map(data.shifts.filter(s=>!s.ended).map(s=>[s.vehicle_id,s]));
+    shiftsReady=true;
+    if (history) drawHistory(data.shifts);
+  } catch {
+    if (request!==shiftRequest) return;
+    shiftsReady=false;
+    activeShifts.clear();
+    if (history) $('#records').textContent='No se pudieron consultar los turnos.';
+  }
+  showShift();
+}
+$('#shifts').onclick=()=>{
+  $('#records').textContent='Consultando…';
+  $('#history').showModal();
+  refreshShifts();
+};
+document.querySelectorAll('.dismiss').forEach(button=>{
+  button.onclick=()=>button.closest('dialog').close();
+});
+if ($('#invite')) {
+  const dialog=$('#accessCode'), form=dialog.querySelector('form');
+  let unit;
+  $('#invite').onclick=()=>{
+    unit=selected;
+    form.hidden=false;
+    form.reset();
+    form.elements.operator.value=assignment?.operator || '';
+    form.elements.folio.value=assignment?.folio || '';
+    form.querySelector('h2').textContent='Turno · Unidad '+number({vehicle_id:unit});
+    form.querySelector('.error').textContent='';
+    dialog.querySelector('section').hidden=true;
+    dialog.showModal();
+  };
+  dialog.onclose=()=>dialog.querySelector('output').textContent='';
+  handle(form,async data=>{
+    const result=await api('control/vehicles/'+encodeURIComponent(unit)+'/code','POST',data);
+    if (!dialog.open) return;
+    form.hidden=true;
+    dialog.querySelector('section').hidden=false;
+    dialog.querySelector('output').textContent=result.code;
+  });
+}
 let cycle=0;
 async function refresh() {
   try {
     if (!bounds) await loadLine();
-    const result=await api('vehicles');
+    const [result]=await Promise.all([api('vehicles'), refreshShifts()]);
     fleet=result.vehicles.filter(b=>b.route_id==='route-l2' && b.status==='online' && b.position);
     stale=false;
     $('#status').textContent=fleet.some(bus=>nav(bus).direction_source==='simulation')?'Simulación':'En línea';
