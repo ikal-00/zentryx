@@ -74,3 +74,45 @@ class ServiceBoundaryTests(unittest.TestCase):
         reverse_walker.step(100.0)
         self.assertEqual(reverse_walker.direction, -1)
         self.assertAlmostEqual(reverse_walker.progress_m, 400.0)
+
+    def test_provision_hardware_device_hashes_token_and_upserts(self):
+        from backend import provision_device
+
+        executed = []
+
+        class _Cursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def execute(self, sql, params):
+                executed.append((sql, params))
+
+        class _Conn:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def cursor(self):
+                return _Cursor()
+
+            def commit(self):
+                pass
+
+        with patch.object(provision_device.psycopg, "connect", return_value=_Conn()):
+            result = provision_device.provision_hardware_device(
+                "postgresql://example/zentryx",
+                "gps-silice-01",
+                "unit-01",
+                display_name="Unidad 01",
+                token="secret-hardware-token",
+            )
+        self.assertTrue(result["token_hash"].startswith("sha256:"))
+        self.assertNotIn("secret-hardware-token", result["token_hash"])
+        self.assertEqual(len(executed), 2)
+        self.assertIn("INSERT INTO devices", executed[0][0])
+        self.assertIn("INSERT INTO vehicles", executed[1][0])

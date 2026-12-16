@@ -24,7 +24,16 @@ def connect(path):
     return db
 
 
-def install(app, path, vehicle_exists, *, local_setup=False, secure=True):
+def install(
+    app,
+    path,
+    vehicle_exists,
+    *,
+    local_setup=False,
+    secure=True,
+    alert_create=None,
+    alert_resolve=None,
+):
     from .shifts import SCHEMA
 
     path = Path(path).resolve()
@@ -48,8 +57,14 @@ def install(app, path, vehicle_exists, *, local_setup=False, secure=True):
         db.executescript(SCHEMA)
     finally:
         db.close()
-    app.config.update(CONTROL_DB=path, CONTROL_EXISTS=vehicle_exists,
-                      CONTROL_SETUP=local_setup, CONTROL_SECURE=secure)
+    app.config.update(
+        CONTROL_DB=path,
+        CONTROL_EXISTS=vehicle_exists,
+        CONTROL_SETUP=local_setup,
+        CONTROL_SECURE=secure,
+        CONTROL_ALERT_CREATE=alert_create,
+        CONTROL_ALERT_RESOLVE=alert_resolve,
+    )
     app.register_blueprint(panel)
     app.teardown_appcontext(close_db)
 
@@ -89,7 +104,8 @@ def check_access():
         if not isinstance(request.get_json(silent=True), dict):
             abort(400)
     if request.endpoint in ("control.login", "control.setup", "control.token",
-                            "control.start_shift", "control.current_shift", "control.end_shift"):
+                            "control.start_shift", "control.current_shift", "control.end_shift",
+                            "control.report_sos"):
         # Driver endpoints check a separate bearer and can never issue panel credentials.
         return
     token = request.cookies.get(COOKIE, "")

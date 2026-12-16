@@ -8,6 +8,8 @@
 {% set admin = user.role=='admin' %}
 <header>
   {{logo()}}
+  <button id="sosBtn">SOS <b id="sosCount" hidden>0</b></button>
+  <button id="alertsBtn">Avisos</button>
   <button id="shifts">Turnos</button>
   <div id="status" role="status">Conectando…</div>
   <button id="profile" aria-expanded="false" aria-controls="menu">
@@ -51,6 +53,25 @@
 <dialog id="history">
   <div class="row"><h2>Turnos</h2><button class="dismiss" aria-label="Cerrar turnos">×</button></div>
   <div id="records"></div>
+</dialog>
+<dialog id="sosDialog">
+  <div class="row"><h2>Emergencias SOS</h2><button class="dismiss" aria-label="Cerrar emergencias">×</button></div>
+  <div id="sosList"></div>
+</dialog>
+<dialog id="alertsDialog">
+  <div class="row"><h2>Avisos a pasajeros</h2><button class="dismiss" aria-label="Cerrar avisos">×</button></div>
+  {% if admin %}
+  <form id="alertForm">
+    <label>Mensaje para pasajeros<input name="message" required maxlength="240" placeholder="Ej. Retraso en estación Ecatepec por tráfico"></label>
+    <div class="row">
+      <label>Prioridad<select name="severity"><option value="warning">Aviso</option><option value="critical">Crítico</option><option value="info">Información</option></select></label>
+      <label>Tipo<select name="type"><option value="service">Servicio</option><option value="traffic">Tráfico</option><option value="delay">Retraso</option><option value="safety">Seguridad</option></select></label>
+    </div>
+    <p class="error" role="alert"></p>
+    <button class="primary">Publicar aviso</button>
+  </form>
+  {% endif %}
+  <div id="alertsList"></div>
 </dialog>
 {% if admin %}
 <dialog id="accessCode"><form>

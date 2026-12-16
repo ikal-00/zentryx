@@ -72,17 +72,26 @@ class DriverEmergencyBanner extends StatelessWidget {
   }
 }
 
+typedef SosDispatchCallback = Future<bool> Function(
+  double lat,
+  double lon,
+  String station,
+  String triggerMethod,
+);
+
 class DriverEmergencyPanel extends StatefulWidget {
   const DriverEmergencyPanel({
     required this.session,
     required this.vehicle,
     required this.onEmergencyDispatched,
+    this.onSendSos,
     super.key,
   });
 
   final DriverSession session;
   final VehicleInfo? vehicle;
   final ValueChanged<String> onEmergencyDispatched;
+  final SosDispatchCallback? onSendSos;
 
   @override
   State<DriverEmergencyPanel> createState() => _DriverEmergencyPanelState();
@@ -131,7 +140,7 @@ class _DriverEmergencyPanelState extends State<DriverEmergencyPanel> {
       });
       if (_holdProgress >= 1.0) {
         timer.cancel();
-        _dispatchAlert('Mantener 3s');
+        unawaited(_dispatchAlert('Mantener 3s'));
       }
     });
   }
@@ -147,19 +156,47 @@ class _DriverEmergencyPanelState extends State<DriverEmergencyPanel> {
     }
   }
 
-  void _dispatchAlert(String method) {
+  bool _sending = false;
+
+  Future<void> _dispatchAlert(String method) async {
+    if (_sending) return;
     HapticFeedback.heavyImpact();
     final lat = widget.vehicle?.position?.lat ?? 19.62211;
     final lon = widget.vehicle?.position?.lon ?? -99.16299;
     final station = widget.vehicle?.nextStationName ?? 'Corredor L2';
+    final triggerCode = method.contains('3s') ? 'hold_3s' : 'slide_confirm';
     final msg =
         'Op. #${widget.session.folio} · ${widget.session.unitPlate} (${widget.vehicle?.vehicleId ?? widget.session.economicNumber}) · GPS (${lat.toStringAsFixed(4)}, ${lon.toStringAsFixed(4)}) · $station · Vía $method';
+
+    final sender = widget.onSendSos;
+    if (sender == null) {
+      setState(() {
+        _holdProgress = 0.0;
+        _sliderValue = 0.0;
+        _hintText = 'Prueba local. No se contactó a servicios de emergencia.';
+      });
+      widget.onEmergencyDispatched(msg);
+      return;
+    }
+
     setState(() {
+      _sending = true;
       _holdProgress = 0.0;
       _sliderValue = 0.0;
-      _hintText = 'Prueba local. No se contactó a servicios de emergencia.';
+      _hintText = 'Enviando alerta SOS a Zentryx Control…';
     });
-    widget.onEmergencyDispatched(msg);
+    final delivered = await sender(lat, lon, station, triggerCode);
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      _warningTap = !delivered;
+      _hintText = delivered
+          ? '✓ Alerta SOS registrada en Zentryx Control con coordenadas en vivo.'
+          : '⚠ Sin conexión con Control. Reintenta mantener 3s o deslizar SOS.';
+    });
+    if (delivered) {
+      widget.onEmergencyDispatched(msg);
+    }
   }
 
   @override
@@ -243,11 +280,11 @@ class _DriverEmergencyPanelState extends State<DriverEmergencyPanel> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'BOTÓN DE PÁNICO / EMERGENCIA SOS',
                           style: TextStyle(
                             fontSize: 12,
@@ -256,8 +293,10 @@ class _DriverEmergencyPanelState extends State<DriverEmergencyPanel> {
                           ),
                         ),
                         Text(
-                          'Simulación local · Mantén pulsado 3 segundos',
-                          style: TextStyle(
+                          widget.onSendSos != null
+                              ? 'Envío directo a Zentryx Control · Mantén pulsado 3s'
+                              : 'Simulación local · Mantén pulsado 3 segundos',
+                          style: const TextStyle(
                             fontSize: 11,
                             color: ZentryxColors.brandSoft,
                           ),
@@ -305,7 +344,7 @@ class _DriverEmergencyPanelState extends State<DriverEmergencyPanel> {
                   onChanged: (val) => setState(() => _sliderValue = val),
                   onChangeEnd: (val) {
                     if (val >= 95.0) {
-                      _dispatchAlert('Deslizar confirmación');
+                      unawaited(_dispatchAlert('Deslizar confirmación'));
                     } else {
                       setState(() => _sliderValue = 0.0);
                     }

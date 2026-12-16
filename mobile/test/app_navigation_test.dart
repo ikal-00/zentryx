@@ -11,6 +11,7 @@ import 'package:zentryx_mobile/core/network/api_client.dart';
 import 'package:zentryx_mobile/design_system/relative_time.dart';
 import 'package:zentryx_mobile/design_system/system_status.dart';
 import 'package:zentryx_mobile/design_system/zentryx_theme.dart';
+import 'package:zentryx_mobile/features/driver/domain/driver_session.dart';
 import 'package:zentryx_mobile/features/transit/application/transit_controller.dart';
 import 'package:zentryx_mobile/features/transit/data/transit_repository.dart';
 import 'package:zentryx_mobile/features/transit/presentation/home_screen.dart';
@@ -195,6 +196,57 @@ void main() {
       expect(find.text('Modo conductor · MEX-1234'), findsOneWidget);
       expect(
         find.text('BOTÓN DE PÁNICO / EMERGENCIA SOS'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'driver emergency panel dispatches real SOS callback when connected to Control',
+    (tester) async {
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      final calls = <Map<String, Object>>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            transitControllerProvider.overrideWith((ref) => _TransitFixture()),
+          ],
+          child: CupertinoApp(
+            theme: zentryxTheme,
+            home: HomeScreen(
+              driverSession: const DriverSession(
+                folio: '84021',
+                unitPlate: 'MEX-1234',
+                operatorName: 'Carlos Eduardo Mendoza Rojas',
+                economicNumber: 'unit-demo-01',
+                authMethod: 'control',
+              ),
+              onSendSos: (lat, lon, station, method) async {
+                calls.add({
+                  'lat': lat,
+                  'lon': lon,
+                  'station': station,
+                  'method': method,
+                });
+                return true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Envío directo a Zentryx Control · Mantén pulsado 3s'),
+        findsOneWidget,
+      );
+      final slider = tester.widget<CupertinoSlider>(find.byType(CupertinoSlider));
+      slider.onChanged?.call(100.0);
+      slider.onChangeEnd?.call(100.0);
+      await tester.pumpAndSettle();
+      expect(calls.length, 1);
+      expect(calls.first['method'], 'slide_confirm');
+      expect(
+        find.text('✓ Alerta SOS registrada en Zentryx Control con coordenadas en vivo.'),
         findsOneWidget,
       );
     },

@@ -103,3 +103,72 @@ class ControlTests(unittest.TestCase):
         close = f"/v1/control/shifts/{response.json['id']}/end"
         self.assertEqual(c.post(close, json={}).status_code, 200)
         self.assertEqual(driver.get("/v1/driver/shift", headers=headers).status_code, 401)
+
+    def test_driver_sos_lifecycle_and_permissions(self):
+        admin = self.client
+        admin.post("/v1/control/login", json=self.admin)
+        viewer_data = dict(self.admin, username="visor_sos", role="viewer")
+        self.assertEqual(admin.post("/v1/control/users", json=viewer_data).status_code, 201)
+        viewer = self.app.test_client()
+        viewer.post("/v1/control/login", json=viewer_data)
+
+        code = admin.post(
+            "/v1/control/vehicles/unit-demo-04/code",
+            json={**self.data, "plate": "MEX-4040"},
+        ).json["code"]
+        driver = self.app.test_client()
+        driver_headers = {"Authorization": "Bearer " + secrets.token_hex(32)}
+        self.assertEqual(
+            driver.post(
+                "/v1/driver/shifts",
+                headers=driver_headers,
+                json={"folio": self.data["folio"], "code": code},
+            ).status_code,
+            201,
+        )
+
+        sos_payload = {
+            "lat": 19.6221,
+            "lon": -99.163,
+            "station": "Ecatepec",
+            "trigger_method": "hold_3s",
+        }
+        self.assertEqual(driver.post("/v1/driver/sos", json=sos_payload).status_code, 401)
+        created = driver.post("/v1/driver/sos", headers=driver_headers, json=sos_payload)
+        self.assertEqual(created.status_code, 201)
+        sos_id = created.json["sos"]["id"]
+        self.assertEqual(created.json["sos"]["vehicle_id"], "unit-demo-04")
+        self.assertEqual(created.json["sos"]["station"], "Ecatepec")
+
+        self.assertEqual(len(viewer.get("/v1/control/sos").json["sos"]), 1)
+        self.assertEqual(viewer.post(f"/v1/control/sos/{sos_id}/resolve", json={}).status_code, 403)
+        self.assertEqual(admin.post(f"/v1/control/sos/{sos_id}/resolve", json={}).status_code, 200)
+        self.assertEqual(admin.get("/v1/control/sos").json["sos"], [])
+        history = admin.get("/v1/control/sos?history=1").json["sos"]
+        self.assertEqual(len(history), 1)
+        self.assertIsNotNone(history[0]["resolved_at"])
+
+    def test_service_alerts_publish_and_resolve(self):
+        admin = self.client
+        admin.post("/v1/control/login", json=self.admin)
+        viewer_data = dict(self.admin, username="visor_alert", role="viewer")
+        admin.post("/v1/control/users", json=viewer_data)
+        viewer = self.app.test_client()
+        viewer.post("/v1/control/login", json=viewer_data)
+
+        payload = {
+            "message": "Retraso por lluvia en Las Américas",
+            "severity": "warning",
+            "type": "traffic",
+        }
+        self.assertEqual(viewer.post("/v1/control/alerts", json=payload).status_code, 403)
+        res = admin.post("/v1/control/alerts", json=payload)
+        self.assertEqual(res.status_code, 201)
+        alert_id = res.json["alert"]["alert_id"]
+        active = admin.get("/v1/alerts").json["alerts"]
+        self.assertTrue(any(a["alert_id"] == alert_id for a in active))
+
+        self.assertEqual(
+            admin.post(f"/v1/control/alerts/{alert_id}/resolve", json={}).status_code, 200
+        )
+        self.assertEqual(admin.get("/v1/alerts").json["alerts"], [])

@@ -40,6 +40,7 @@ def create_app(pool=None) -> Flask:
 
     if control_db := os.getenv("CONTROL_DB"):
         from control import install
+        from .repositories import alerts as alert_repository
         from .services.vehicles import get_vehicle
 
         install(
@@ -47,6 +48,12 @@ def create_app(pool=None) -> Flask:
             control_db,
             lambda key: get_vehicle(pool, key) is not None,
             secure=os.getenv("CONTROL_SECURE", "1") != "0",
+            alert_create=lambda route_id, vehicle_id, alert_type, message, severity: (
+                alert_repository.create_alert(
+                    pool, route_id, vehicle_id, alert_type, message, severity
+                )
+            ),
+            alert_resolve=lambda alert_id: alert_repository.resolve_alert(pool, alert_id),
         )
 
     @app.after_request

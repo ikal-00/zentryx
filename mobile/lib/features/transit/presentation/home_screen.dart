@@ -22,11 +22,13 @@ class HomeScreen extends ConsumerStatefulWidget {
     this.tileProvider,
     this.driverSession,
     this.onEndShift,
+    this.onSendSos,
     super.key,
   });
   final TileProvider? tileProvider;
   final DriverSession? driverSession;
   final VoidCallback? onEndShift;
+  final SosDispatchCallback? onSendSos;
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
@@ -300,6 +302,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           DriverEmergencyPanel(
                             session: driverSession,
                             vehicle: vehicle,
+                            onSendSos: widget.onSendSos,
                             onEmergencyDispatched: (msg) =>
                                 setState(() => _activeEmergencyAlert = msg),
                           ),

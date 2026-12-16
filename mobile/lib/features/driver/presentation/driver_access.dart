@@ -121,6 +121,29 @@ class _DriverAccessState extends State<DriverAccess> {
     }
   }
 
+  Future<bool> sendSos(
+    double lat,
+    double lon,
+    String station,
+    String triggerMethod,
+  ) async {
+    if (session == null || token == null) return false;
+    try {
+      await client.post<Map<String, dynamic>>(
+        '/v1/driver/sos',
+        data: <String, dynamic>{
+          'lat': lat,
+          'lon': lon,
+          'station': station,
+          'trigger_method': triggerMethod,
+        },
+      );
+      return true;
+    } on DioException {
+      return false;
+    }
+  }
+
   Future<void> end() async {
     if (busy) return;
     busy = true;
@@ -183,7 +206,11 @@ class _DriverAccessState extends State<DriverAccess> {
               return controller;
             }),
           ],
-          child: HomeScreen(driverSession: current, onEndShift: end),
+          child: HomeScreen(
+            driverSession: current,
+            onEndShift: end,
+            onSendSos: sendSos,
+          ),
         ),
       );
     }

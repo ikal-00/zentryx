@@ -22,9 +22,19 @@ CREATE TABLE IF NOT EXISTS shifts(
 CREATE UNIQUE INDEX IF NOT EXISTS active_unit ON shifts(vehicle_id) WHERE ended IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS active_operator ON shifts(folio) WHERE ended IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS active_plate ON shifts(plate) WHERE ended IS NULL;
+CREATE TABLE IF NOT EXISTS sos_alerts(
+    id INTEGER PRIMARY KEY, shift_id INTEGER NOT NULL REFERENCES shifts(id),
+    vehicle_id TEXT NOT NULL, folio TEXT NOT NULL, operator TEXT NOT NULL,
+    plate TEXT NOT NULL, lat REAL, lon REAL, station TEXT NOT NULL,
+    trigger_method TEXT NOT NULL, created_at INTEGER NOT NULL,
+    resolved_at INTEGER, resolved_by INTEGER REFERENCES users(id));
 """
 SHIFT_SECONDS = 8 * 3600
 PUBLIC_FIELDS = "id,vehicle_id,folio,operator,plate,started,ended,reason"
+SOS_FIELDS = (
+    "id,shift_id,vehicle_id,folio,operator,plate,lat,lon,station,"
+    "trigger_method,created_at,resolved_at,resolved_by"
+)
 
 
 def expire(db, now):
@@ -161,4 +171,117 @@ def end_from_panel(shift_id):
         expire(db, now)
         db.execute("UPDATE shifts SET ended=?,reason='admin' WHERE id=? AND ended IS NULL",
                    (now, shift_id))
+    return {"ok": True}
+
+
+@panel.post("/v1/driver/sos")
+def report_sos():
+    driver = active_driver()
+    payload = request.json
+    lat = payload.get("lat")
+    lon = payload.get("lon")
+    if lat is not None:
+        if isinstance(lat, bool) or not isinstance(lat, (int, float)) or not -90 <= lat <= 90:
+            abort(400)
+        lat = float(lat)
+    if lon is not None:
+        if isinstance(lon, bool) or not isinstance(lon, (int, float)) or not -180 <= lon <= 180:
+            abort(400)
+        lon = float(lon)
+    raw_station = payload.get("station", "Corredor L2")
+    if not isinstance(raw_station, str) or not raw_station.isprintable() or len(raw_station) > 100:
+        abort(400)
+    station = raw_station.strip() or "Corredor L2"
+    method = payload.get("trigger_method", "hold_3s")
+    if not isinstance(method, str) or not method.isprintable() or not 1 <= len(method.strip()) <= 40:
+        abort(400)
+    method = method.strip()
+    now = int(time.time())
+    with database() as db:
+        cursor = db.execute(
+            """INSERT INTO sos_alerts(
+                shift_id, vehicle_id, folio, operator, plate, lat, lon,
+                station, trigger_method, created_at
+            ) VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            (
+                driver["id"],
+                driver["vehicle_id"],
+                driver["folio"],
+                driver["operator"],
+                driver["plate"],
+                lat,
+                lon,
+                station,
+                method,
+                now,
+            ),
+        )
+        row = db.execute(
+            f"SELECT {SOS_FIELDS} FROM sos_alerts WHERE id=?",
+            (cursor.lastrowid,),
+        ).fetchone()
+    return {"sos": dict(row)}, 201
+
+
+@panel.get("/v1/control/sos")
+def list_sos():
+    db = database()
+    active = db.execute(
+        f"SELECT {SOS_FIELDS} FROM sos_alerts WHERE resolved_at IS NULL ORDER BY created_at DESC, id DESC"
+    )
+    result = [dict(row) for row in active]
+    if request.args.get("history") == "1":
+        recent = db.execute(
+            f"SELECT {SOS_FIELDS} FROM sos_alerts WHERE resolved_at IS NOT NULL "
+            "ORDER BY resolved_at DESC, id DESC LIMIT 25"
+        )
+        result.extend(dict(row) for row in recent)
+    return {"sos": result}
+
+
+@panel.post("/v1/control/sos/<int:sos_id>/resolve")
+def resolve_sos(sos_id):
+    require_admin()
+    with database() as db:
+        now = int(time.time())
+        db.execute(
+            "UPDATE sos_alerts SET resolved_at=?, resolved_by=? WHERE id=? AND resolved_at IS NULL",
+            (now, g.user["id"], sos_id),
+        )
+    return {"ok": True}
+
+
+@panel.post("/v1/control/alerts")
+def create_service_alert():
+    require_admin()
+    creator = current_app.config.get("CONTROL_ALERT_CREATE")
+    if creator is None:
+        return {"error": "La publicación de avisos requiere el backend con PostgreSQL."}, 501
+    message = field("message", 240)
+    severity = request.json.get("severity", "warning")
+    alert_type = request.json.get("type", "service")
+    route_id = request.json.get("route_id") or "route-l2"
+    vehicle_id = request.json.get("vehicle_id") or None
+    if severity not in ("info", "warning", "critical"):
+        abort(400)
+    if alert_type not in ("service", "traffic", "safety", "delay"):
+        abort(400)
+    if not isinstance(route_id, str) or len(route_id) > 64:
+        abort(400)
+    if vehicle_id is not None:
+        if not isinstance(vehicle_id, str) or not current_app.config["CONTROL_EXISTS"](vehicle_id):
+            abort(404)
+    created = creator(route_id, vehicle_id, alert_type, message, severity)
+    return {"alert": created}, 201
+
+
+@panel.post("/v1/control/alerts/<alert_id>/resolve")
+def resolve_service_alert(alert_id):
+    require_admin()
+    resolver = current_app.config.get("CONTROL_ALERT_RESOLVE")
+    if resolver is None:
+        return {"error": "El cierre de avisos requiere el backend con PostgreSQL."}, 501
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", alert_id):
+        abort(400)
+    resolver(alert_id)
     return {"ok": True}

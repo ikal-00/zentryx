@@ -364,17 +364,127 @@ if ($('#invite')) {
     dialog.querySelector('output').textContent=result.code;
   });
 }
+let sosRequest=0, lastSosIds=new Set();
+function drawSos(items) {
+  const list=$('#sosList');
+  list.replaceChildren();
+  if (!items.length) { list.textContent='Sin emergencias SOS registradas.'; return; }
+  for (const item of items) {
+    const card=document.createElement('section');
+    if (!item.resolved_at) card.className='openSos';
+    const coords=(item.lat!=null && item.lon!=null) ? item.lat.toFixed(5)+', '+item.lon.toFixed(5) : 'Sin GPS';
+    const state=item.resolved_at ? 'Atendida '+timeLabel(item.resolved_at) : 'ACTIVA · '+timeLabel(item.created_at);
+    card.innerHTML='<strong>Unidad '+safe(number(item))+' · '+safe(item.plate)+'</strong>'+
+      '<p>'+safe(item.operator)+' · Folio '+safe(item.folio)+'</p>'+
+      '<p>'+safe(item.station)+' · GPS '+safe(coords)+'</p>'+
+      '<small>'+safe(state)+' · Vía '+safe(item.trigger_method)+'</small>';
+    const focus=document.createElement('button');
+    focus.textContent='Ver unidad';
+    focus.onclick=()=>{
+      $('#sosDialog').close();
+      if (fleet.some(b=>b.vehicle_id===item.vehicle_id)) select(item.vehicle_id,true);
+    };
+    card.append(focus);
+    if (!item.resolved_at && $('#invite')) {
+      const done=document.createElement('button');
+      done.textContent='Marcar atendida';
+      done.onclick=async()=>{
+        try {
+          await api('control/sos/'+item.id+'/resolve','POST',{});
+          await refreshSos();
+          toast('Emergencia SOS marcada como atendida');
+        } catch { toast('No se pudo actualizar la emergencia'); }
+      };
+      card.append(done);
+    }
+    list.append(card);
+  }
+}
+async function refreshSos() {
+  const req=++sosRequest;
+  const open=$('#sosDialog').open;
+  try {
+    const data=await api('control/sos'+(open?'?history=1':''));
+    if (req!==sosRequest) return;
+    const items=data.sos || [];
+    const active=items.filter(s=>!s.resolved_at);
+    const badge=$('#sosCount');
+    badge.textContent=String(active.length);
+    badge.hidden=active.length===0;
+    $('#sosBtn').classList.toggle('urgent',active.length>0);
+    for (const item of active) {
+      if (!lastSosIds.has(item.id)) toast('🚨 SOS Unidad '+number(item)+' ('+item.plate+') · '+item.station);
+    }
+    lastSosIds=new Set(active.map(s=>s.id));
+    if (open) drawSos(items);
+  } catch {
+    if (req===sosRequest && open) $('#sosList').textContent='No se pudieron consultar las emergencias.';
+  }
+}
+$('#sosBtn').onclick=()=>{
+  $('#sosList').textContent='Consultando…';
+  $('#sosDialog').showModal();
+  refreshSos();
+};
+
+function drawAlerts() {
+  const list=$('#alertsList');
+  list.replaceChildren();
+  if (!alerts.length) { list.textContent='No hay avisos activos para pasajeros.'; return; }
+  for (const item of alerts) {
+    const card=document.createElement('section');
+    card.innerHTML='<strong>'+safe(item.severity.toUpperCase())+' · '+safe(item.type)+'</strong>'+
+      '<p>'+safe(item.message)+'</p>';
+    if ($('#invite')) {
+      const closeBtn=document.createElement('button');
+      closeBtn.textContent='Cerrar aviso';
+      closeBtn.onclick=async()=>{
+        try {
+          await api('control/alerts/'+encodeURIComponent(item.alert_id)+'/resolve','POST',{});
+          const res=await api('alerts');
+          alerts=res.alerts || [];
+          drawAlerts();
+          render();
+          toast('Aviso cerrado');
+        } catch { toast('No se pudo cerrar el aviso'); }
+      };
+      card.append(closeBtn);
+    }
+    list.append(card);
+  }
+}
+$('#alertsBtn').onclick=async()=>{
+  $('#alertsList').textContent='Consultando…';
+  $('#alertsDialog').showModal();
+  try {
+    const res=await api('alerts');
+    alerts=res.alerts || [];
+    drawAlerts();
+  } catch { $('#alertsList').textContent='No se pudieron consultar los avisos.'; }
+};
+if ($('#alertForm')) {
+  handle($('#alertForm'), async data=>{
+    await api('control/alerts','POST',data);
+    $('#alertForm').reset();
+    const res=await api('alerts');
+    alerts=res.alerts || [];
+    drawAlerts();
+    render();
+    toast('Aviso publicado a los pasajeros');
+  });
+}
+
 let cycle=0;
 async function refresh() {
   try {
     if (!bounds) await loadLine();
-    const [result]=await Promise.all([api('vehicles'), refreshShifts()]);
+    const [result]=await Promise.all([api('vehicles'), refreshShifts(), refreshSos()]);
     fleet=result.vehicles.filter(b=>b.route_id==='route-l2' && b.status==='online' && b.position);
     stale=false;
     $('#status').textContent=fleet.some(bus=>nav(bus).direction_source==='simulation')?'Simulación':'En línea';
     $('#notice').hidden=true;
     if (cycle++ % 6===0) {
-      api('alerts').then(result=>alerts=result.alerts || []).catch(()=>alerts=[]);
+      api('alerts').then(result=>{ alerts=result.alerts || []; if ($('#alertsDialog').open) drawAlerts(); }).catch(()=>alerts=[]);
       if (selected && !$('#assign')?.open) loadAssignment(selected);
     }
   } catch {
