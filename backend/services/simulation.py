@@ -22,7 +22,12 @@ def bearing_deg(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 
 class RouteWalker:
-    def __init__(self, coordinates: list[tuple[float, float]], start_progress_m: float):
+    def __init__(
+        self,
+        coordinates: list[tuple[float, float]],
+        start_progress_m: float,
+        direction: int = 1,
+    ):
         self.coordinates = coordinates
         self.segment_lengths = [
             haversine_m(coordinates[index], coordinates[index + 1])
@@ -30,7 +35,7 @@ class RouteWalker:
         ]
         self.total_length_m = sum(self.segment_lengths)
         self.progress_m = min(max(start_progress_m, 0.0), self.total_length_m)
-        self.direction = 1
+        self.direction = -1 if direction < 0 else 1
 
     def point_at(self, progress_m: float) -> tuple[float, float]:
         remaining = min(max(progress_m, 0.0), self.total_length_m)

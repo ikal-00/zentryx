@@ -4,7 +4,17 @@ import psycopg
 from ..auth import hash_token
 
 
-def bootstrap_demo(postgres_url, device_id, vehicle_id, route_id, token: str) -> int:
+def bootstrap_demo(
+    postgres_url,
+    device_id,
+    vehicle_id,
+    route_id,
+    token: str,
+    *,
+    display_name: str = "Unidad demo compartida",
+    occupancy_level: str = "medium",
+    create_alert: bool = True,
+) -> int:
     if not postgres_url:
         raise RuntimeError("postgres_url is required")
 
@@ -20,14 +30,14 @@ def bootstrap_demo(postgres_url, device_id, vehicle_id, route_id, token: str) ->
                     active = TRUE,
                     updated_at = NOW();
                 """,
-                (device_id, "GPS demo compartido", hash_token(token)),
+                (device_id, f"GPS {display_name}", hash_token(token)),
             )
             cur.execute(
                 """
                 INSERT INTO vehicles (
                     vehicle_id, display_name, route_id, device_id,
                     status, occupancy_level, active, updated_at
-                ) VALUES (%s, %s, %s, %s, 'unknown', 'medium', TRUE, NOW())
+                ) VALUES (%s, %s, %s, %s, 'unknown', %s, TRUE, NOW())
                 ON CONFLICT (vehicle_id) DO UPDATE SET
                     display_name = EXCLUDED.display_name,
                     route_id = EXCLUDED.route_id,
@@ -36,27 +46,28 @@ def bootstrap_demo(postgres_url, device_id, vehicle_id, route_id, token: str) ->
                     active = TRUE,
                     updated_at = NOW();
                 """,
-                (vehicle_id, "Unidad demo compartida", route_id, device_id),
+                (vehicle_id, display_name, route_id, device_id, occupancy_level),
             )
-            cur.execute(
-                """
-                INSERT INTO alerts (
-                    alert_id, route_id, vehicle_id, type, message, severity, active, resolved_at
-                ) VALUES (
-                    'alert-demo-shared', %s, %s, 'service',
-                    'Servidor compartido Zentryx en modo de prueba', 'info', TRUE, NULL
+            if create_alert:
+                cur.execute(
+                    """
+                    INSERT INTO alerts (
+                        alert_id, route_id, vehicle_id, type, message, severity, active, resolved_at
+                    ) VALUES (
+                        'alert-demo-shared', %s, %s, 'service',
+                        'Servidor compartido Zentryx en modo de prueba', 'info', TRUE, NULL
+                    )
+                    ON CONFLICT (alert_id) DO UPDATE SET
+                        route_id = EXCLUDED.route_id,
+                        vehicle_id = EXCLUDED.vehicle_id,
+                        type = EXCLUDED.type,
+                        message = EXCLUDED.message,
+                        severity = EXCLUDED.severity,
+                        active = TRUE,
+                        resolved_at = NULL;
+                    """,
+                    (route_id, vehicle_id),
                 )
-                ON CONFLICT (alert_id) DO UPDATE SET
-                    route_id = EXCLUDED.route_id,
-                    vehicle_id = EXCLUDED.vehicle_id,
-                    type = EXCLUDED.type,
-                    message = EXCLUDED.message,
-                    severity = EXCLUDED.severity,
-                    active = TRUE,
-                    resolved_at = NULL;
-                """,
-                (route_id, vehicle_id),
-            )
             cur.execute(
                 "SELECT COALESCE(MAX(sequence), -1) + 1 FROM telemetry WHERE device_id = %s;",
                 (device_id,),

@@ -61,6 +61,7 @@ services:
       DEV_API_BASE_URL: http://api:5000
       SIM_DEVICE_ID: ${SIM_DEVICE_ID:-gps-demo-01}
       SIM_VEHICLE_ID: ${SIM_VEHICLE_ID:-unit-demo-01}
+      SIM_VEHICLE_COUNT: ${SIM_VEHICLE_COUNT:-8}
       SIM_ROUTE_ID: ${SIM_ROUTE_ID:-route-l2}
       SIM_SPEED_MPS: ${SIM_SPEED_MPS:-8.0}
       SIM_INTERVAL_SECONDS: ${SIM_INTERVAL_SECONDS:-2.0}

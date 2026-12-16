@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from backend.app import create_app
+from backend.dev_simulator import build_fleet_specs
 from backend.services import telemetry
 from backend.services.errors import AssignmentNotFound, AuthenticationError
 from backend.services.simulation import RouteWalker
@@ -56,3 +57,20 @@ class ServiceBoundaryTests(unittest.TestCase):
         walker.step(walker.total_length_m)
         self.assertEqual(walker.direction, 1)
         self.assertAlmostEqual(walker.progress_m, 10)
+
+    def test_fleet_simulator_specs_cover_eight_units_in_both_directions(self):
+        specs = build_fleet_specs(8, 22_000.0)
+        self.assertEqual(len(specs), 8)
+        self.assertEqual(
+            [spec.vehicle_id for spec in specs],
+            [f"unit-demo-{i:02d}" for i in range(1, 9)],
+        )
+        self.assertEqual(len({spec.device_id for spec in specs}), 8)
+        self.assertEqual({spec.direction for spec in specs}, {1, -1})
+        self.assertTrue(specs[0].create_alert)
+        self.assertFalse(any(spec.create_alert for spec in specs[1:]))
+
+        reverse_walker = RouteWalker([(19.0, -99.0), (19.0, -98.99)], 500.0, direction=-1)
+        reverse_walker.step(100.0)
+        self.assertEqual(reverse_walker.direction, -1)
+        self.assertAlmostEqual(reverse_walker.progress_m, 400.0)
