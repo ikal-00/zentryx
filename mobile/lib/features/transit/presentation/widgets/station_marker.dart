@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:zentryx_mobile/design_system/zentryx_theme.dart';
 
 class StationMarker extends StatelessWidget {
@@ -18,7 +19,8 @@ class StationMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final prominent = selected || isNext;
+    final compact = MapCamera.maybeOf(context) != null && MapCamera.of(context).zoom < 13.5;
+    final prominent = selected || (isNext && !compact);
 
     return Semantics(
       button: true,
@@ -34,8 +36,8 @@ class StationMarker extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
-            width: prominent ? 32 : 18,
-            height: prominent ? 32 : 18,
+            width: prominent ? 32 : compact ? 9 : 18,
+            height: prominent ? 32 : compact ? 9 : 18,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: selected
@@ -64,7 +66,7 @@ class StationMarker extends StatelessWidget {
                 ? Center(
                     child: Icon(
                       selected
-                          ? CupertinoIcons.checkmark
+                          ? CupertinoIcons.person_fill
                           : CupertinoIcons.arrow_down,
                       size: 15,
                       color: selected

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import bisect
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -18,6 +18,7 @@ class NavigationResult:
     distance_remaining_m: float | None
     eta_seconds: float | None
     eta_speed_mps: float | None
+    arrivals: dict[str, float] = field(default_factory=dict)
 
 
 class RouteNavigator:
@@ -233,4 +234,8 @@ class RouteNavigator:
             distance_remaining_m=distance_remaining_m,
             eta_seconds=eta_seconds,
             eta_speed_mps=eta_speed_mps,
+            arrivals={
+                stop["station_id"]: round(abs(stop["progress_m"] - progress_m) / eta_speed_mps, 1)
+                for stop in candidates
+            } if eta_speed_mps else {},
         )

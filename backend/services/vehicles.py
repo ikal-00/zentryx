@@ -90,6 +90,7 @@ def _serialize_vehicle(row, pool, route_cache):
         )
         navigation = {
             "direction": direction,
+            "arrivals": {direction: result.arrivals} if result.arrivals else {},
             "direction_source": result.direction_source,
             "direction_label": direction_label,
             "progress_m": round(result.progress_m, 2) if result.progress_m is not None else None,

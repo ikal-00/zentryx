@@ -13,14 +13,18 @@ class ZentryxApiException implements Exception {
 }
 
 class ApiClient {
-  ApiClient(String baseUrl)
+  ApiClient(String baseUrl, {String? driverToken})
       : _dio = Dio(
           BaseOptions(
             baseUrl: baseUrl.replaceFirst(RegExp(r'/+$'), ''),
             connectTimeout: const Duration(seconds: 4),
             receiveTimeout: const Duration(seconds: 4),
             sendTimeout: const Duration(seconds: 4),
-            headers: const {'Accept': 'application/json'},
+            followRedirects: driverToken == null,
+            headers: {
+              'Accept': 'application/json',
+              if (driverToken != null) 'Authorization': 'Bearer $driverToken',
+            },
           ),
         );
 
@@ -41,6 +45,12 @@ class ApiClient {
             .whereType<Map<String, dynamic>>()
             .map(StationInfo.fromJson)
             .toList(growable: false);
+      });
+
+  Future<List<VehicleInfo>> fetchVehicles() => _guard(() async {
+        final response = await _dio.get<Map<String, dynamic>>('/v1/vehicles');
+        final rows = _requireMap(response.data)['vehicles'] as List;
+        return rows.cast<Map<String, dynamic>>().map(VehicleInfo.fromJson).toList();
       });
 
   Future<VehicleInfo> fetchVehicle(String vehicleId) => _guard(() async {

@@ -69,12 +69,14 @@ class StationInfo {
     required this.name,
     required this.position,
     required this.order,
+    this.simulatedSegmentSeconds,
   });
 
   final String stationId;
   final String name;
   final GeoPoint position;
   final int order;
+  final int? simulatedSegmentSeconds;
 
   factory StationInfo.fromJson(Map<String, dynamic> json) {
     return StationInfo(
@@ -84,6 +86,7 @@ class StationInfo {
         (json['position'] as Map?)?.cast<String, dynamic>() ?? const {},
       ),
       order: _asInt(json['order']),
+      simulatedSegmentSeconds: (json['simulated_segment_seconds'] as num?)?.round(),
     );
   }
 }
@@ -109,9 +112,20 @@ class VehicleInfo {
     required this.etaSpeedMps,
     required this.lastUpdate,
     this.nextStationId,
+    this.boardingAt,
+    this.departureSeconds,
+    this.traffic,
+    this.arrivals = const {},
   });
 
   final String vehicleId;
+  final String? boardingAt;
+  final int? departureSeconds;
+  final String? traffic;
+  final Map<String, Map<String, num>> arrivals;
+
+  String get number => vehicleId.replaceFirst(RegExp(r'^unit-demo-'), '');
+  bool get simulated => directionSource == 'simulation';
   final String routeId;
   final String status;
   final GeoPoint? position;
@@ -152,7 +166,19 @@ class VehicleInfo {
         (navigation['next_station'] as Map?)?.cast<String, dynamic>();
     final lastUpdateRaw = json['last_update']?.toString();
 
+    final arrivals = <String, Map<String, num>>{};
+    final forecast = navigation['arrivals'];
+    if (forecast is Map) {
+      for (final direction in ['forward', 'reverse']) {
+        final times = forecast[direction];
+        if (times is Map) arrivals[direction] = times.cast<String, num>();
+      }
+    }
     return VehicleInfo(
+      arrivals: arrivals,
+      boardingAt: navigation['boarding_at']?.toString(),
+      departureSeconds: (navigation['departure_seconds'] as num?)?.toInt(),
+      traffic: navigation['traffic']?.toString(),
       vehicleId: json['vehicle_id']?.toString() ?? '',
       routeId: json['route_id']?.toString() ?? '',
       status: json['status']?.toString() ?? 'unknown',
@@ -191,18 +217,21 @@ class VehicleInfo {
 class AlertInfo {
   const AlertInfo({
     required this.alertId,
+    this.vehicleId,
     required this.message,
     required this.severity,
     required this.type,
   });
 
   final String alertId;
+  final String? vehicleId;
   final String message;
   final String severity;
   final String type;
 
   factory AlertInfo.fromJson(Map<String, dynamic> json) {
     return AlertInfo(
+      vehicleId: json['vehicle_id']?.toString(),
       alertId: json['alert_id']?.toString() ?? '',
       message: json['message']?.toString() ?? '',
       severity: json['severity']?.toString() ?? 'info',

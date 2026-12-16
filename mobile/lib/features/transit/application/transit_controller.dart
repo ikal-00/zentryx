@@ -9,8 +9,9 @@ import 'package:zentryx_mobile/features/transit/domain/models.dart';
 class TransitState {
   const TransitState({
     this.route,
+    this.selectedVehicleId,
     this.stations = const [],
-    this.vehicle,
+    this.vehicles = const [],
     this.alerts = const [],
     this.loading = true,
     this.refreshing = false,
@@ -19,9 +20,13 @@ class TransitState {
     this.error,
   });
 
+  final String? selectedVehicleId;
   final RouteInfo? route;
   final List<StationInfo> stations;
-  final VehicleInfo? vehicle;
+  VehicleInfo? get vehicle => vehicles
+      .where((bus) => bus.vehicleId == (selectedVehicleId ?? AppConfig.vehicleId))
+      .firstOrNull ?? vehicles.firstOrNull;
+  final List<VehicleInfo> vehicles;
   final List<AlertInfo> alerts;
   final bool loading;
   final bool refreshing;
@@ -31,8 +36,9 @@ class TransitState {
 
   TransitState copyWith({
     RouteInfo? route,
+    String? selectedVehicleId,
     List<StationInfo>? stations,
-    VehicleInfo? vehicle,
+    List<VehicleInfo>? vehicles,
     List<AlertInfo>? alerts,
     bool? loading,
     bool? refreshing,
@@ -42,9 +48,10 @@ class TransitState {
     bool clearError = false,
   }) {
     return TransitState(
+      selectedVehicleId: selectedVehicleId ?? this.selectedVehicleId,
       route: route ?? this.route,
       stations: stations ?? this.stations,
-      vehicle: vehicle ?? this.vehicle,
+      vehicles: vehicles ?? this.vehicles,
       alerts: alerts ?? this.alerts,
       loading: loading ?? this.loading,
       refreshing: refreshing ?? this.refreshing,
@@ -98,15 +105,15 @@ class TransitController extends StateNotifier<TransitState> {
       }
 
       final results = await Future.wait<Object>([
-        _repository.loadVehicle(),
+        _repository.loadVehicles(),
         _repository.loadAlerts(),
       ]);
       if (_closed) return;
 
-      final vehicle = results[0] as VehicleInfo;
+      final vehicles = results[0] as List<VehicleInfo>;
       final alerts = results[1] as List<AlertInfo>;
       state = state.copyWith(
-        vehicle: vehicle,
+        vehicles: vehicles,
         alerts: alerts,
         loading: false,
         refreshing: false,

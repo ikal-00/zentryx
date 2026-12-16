@@ -8,17 +8,23 @@ Provides all API v1 endpoints with CORS enabled, ideal for testing Flutter
 
 from __future__ import annotations
 
+import bisect
 import json
 import math
 import os
 import sys
 import time
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from backend.navigation import RouteNavigator  # noqa: E402
+
+VEHICLE_IDS = tuple(f"unit-demo-{i:02}" for i in range(1, 9))
 ROUTES_DIR = ROOT / "app" / "assets" / "routes"
 ROUTE_GEOJSON = ROUTES_DIR / "l2_ordinary_route.geojson"
 STATIONS_GEOJSON = ROUTES_DIR / "l2_ordinary_stations.geojson"
@@ -27,24 +33,15 @@ PORT = int(os.getenv("PORT", "5050"))
 HOST = os.getenv("HOST", "0.0.0.0")
 
 
-def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    r = 6371000.0
-    phi1, phi2 = math.radians(lat1), math.radians(lat2)
-    dphi = math.radians(lat2 - lat1)
-    dlambda = math.radians(lon2 - lon1)
-    a = (
-        math.sin(dphi / 2.0) ** 2
-        + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2.0) ** 2
-    )
-    return 2.0 * r * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
-
-
-def bearing_deg(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    phi1, phi2 = math.radians(lat1), math.radians(lat2)
-    dlambda = math.radians(lon2 - lon1)
-    y = math.sin(dlambda) * math.cos(phi2)
-    x = math.cos(phi1) * math.sin(phi2) - math.sin(phi1) * math.cos(phi2) * math.cos(dlambda)
-    return (math.degrees(math.atan2(y, x)) + 360.0) % 360.0
+@dataclass(frozen=True)
+class Leg:
+    station: dict
+    destination: dict
+    direction: str
+    arrival: float
+    departure: float
+    end: float
+    traffic: str
 
 
 class RouteSimulation:
@@ -56,16 +53,8 @@ class RouteSimulation:
         coords = line_feature["geometry"]["coordinates"]
         self.path_points = [{"lat": float(lat), "lon": float(lon)} for lon, lat in coords]
 
-        # 2. Compute cumulative distances along path
-        self.segments: list[float] = []
-        self.cumulative_dist: list[float] = [0.0]
-        for i in range(len(self.path_points) - 1):
-            p1 = self.path_points[i]
-            p2 = self.path_points[i + 1]
-            d = haversine_m(p1["lat"], p1["lon"], p2["lat"], p2["lon"])
-            self.segments.append(d)
-            self.cumulative_dist.append(self.cumulative_dist[-1] + d)
-        self.total_length_m = self.cumulative_dist[-1]
+        self.navigator = RouteNavigator([(p["lat"], p["lon"]) for p in self.path_points], [])
+        self.total_length_m = self.navigator.route_length_m
 
         # 3. Load Stations
         stations_raw = json.loads(STATIONS_GEOJSON.read_text(encoding="utf-8"))
@@ -83,87 +72,84 @@ class RouteSimulation:
             })
         self.stations.sort(key=lambda s: s["order"])
 
-        self.start_time = time.time()
-        self.speed_mps = 8.0
+        for station in self.stations:
+            station["progress_m"] = self.navigator.project_point(**station["position"])
 
-    def get_vehicle_state(self) -> dict:
-        elapsed = time.time() - self.start_time
-        dist = (elapsed * self.speed_mps) % (self.total_length_m * 2)
+        # A shared circular timetable keeps position, stop times and all ETAs in sync.
+        self.legs: list[Leg] = []
+        self.cycle = 0.0
+        for direction, stops in (("forward", self.stations), ("reverse", self.stations[::-1])):
+            for index, (start, end) in enumerate(zip(stops, stops[1:])):
+                dwell = 15 + (index * 7 + 11) % 16
+                distance = abs(end["progress_m"] - start["progress_m"])
+                if distance <= 0:
+                    raise ValueError("Stations must be distinct along the route")
+                # Reproducible congestion by segment, in metres per second.
+                traffic, speed = (("Libre", 11), ("Moderado", 8), ("Lento", 5),
+                                  ("Moderado", 7), ("Libre", 10))[index % 5]
+                travel = distance / speed
+                departure = self.cycle + dwell
+                self.legs.append(Leg(start, end, direction, self.cycle, departure,
+                                     departure + travel, traffic))
+                if direction == "forward":
+                    end["simulated_segment_seconds"] = round(travel)
+                self.cycle = departure + travel
+        self.arrival_times = [leg.arrival for leg in self.legs]
+        self.start_time = time.monotonic()
 
-        # Forward or Reverse direction loop
-        if dist <= self.total_length_m:
-            direction = "forward"
-            direction_label = "La Quebrada → Las Américas"
-            curr_dist = dist
-        else:
-            direction = "reverse"
-            direction_label = "Las Américas → La Quebrada"
-            curr_dist = self.total_length_m - (dist - self.total_length_m)
+    def get_vehicle_state(self, vehicle_id="unit-demo-01", *, elapsed=None) -> dict:
+        if elapsed is None:
+            elapsed = time.monotonic() - self.start_time
+        index = VEHICLE_IDS.index(vehicle_id)
+        phase = (elapsed + self.cycle * index / len(VEHICLE_IDS)) % self.cycle
+        leg = self.legs[bisect.bisect_right(self.arrival_times, phase) - 1]
+        stopped = phase < leg.departure
+        travel = leg.end - leg.departure
+        delta = leg.destination["progress_m"] - leg.station["progress_m"]
+        curr_dist = leg.station["progress_m"] + delta * max(0, phase - leg.departure) / travel
+        cur_lat, cur_lon = self.navigator.coordinate_at_progress(curr_dist)
+        heading = self.navigator.forward_bearing_at_progress(curr_dist)
+        if leg.direction == "reverse":
+            heading = (heading + 180) % 360
+        direction_label = "La Quebrada \u2192 Las Am\u00e9ricas"
+        if leg.direction == "reverse":
+            direction_label = "Las Am\u00e9ricas \u2192 La Quebrada"
 
-        # Find current segment
-        idx = 0
-        while idx < len(self.cumulative_dist) - 2 and self.cumulative_dist[idx + 1] < curr_dist:
-            idx += 1
-
-        seg_start = self.cumulative_dist[idx]
-        seg_len = self.segments[idx] if idx < len(self.segments) else 1.0
-        frac = min(1.0, max(0.0, (curr_dist - seg_start) / seg_len)) if seg_len > 0 else 0.0
-
-        p1 = self.path_points[idx]
-        p2 = self.path_points[min(idx + 1, len(self.path_points) - 1)]
-
-        cur_lat = p1["lat"] + frac * (p2["lat"] - p1["lat"])
-        cur_lon = p1["lon"] + frac * (p2["lon"] - p1["lon"])
-        heading = bearing_deg(p1["lat"], p1["lon"], p2["lat"], p2["lon"])
-        if direction == "reverse":
-            heading = (heading + 180.0) % 360.0
-
-        # Find next station along direction
-        if direction == "forward":
-            next_st = self.stations[-1]
-            dist_to_st = 300.0
-            for st in self.stations:
-                d = haversine_m(cur_lat, cur_lon, st["position"]["lat"], st["position"]["lon"])
-                # Station is ahead if its order is greater than progress fraction
-                st_frac = (st["order"] - 1) / max(1, len(self.stations) - 1)
-                if st_frac * self.total_length_m >= curr_dist - 20:
-                    next_st = st
-                    dist_to_st = max(0.0, d)
-                    break
-        else:
-            next_st = self.stations[0]
-            dist_to_st = 300.0
-            for st in reversed(self.stations):
-                d = haversine_m(cur_lat, cur_lon, st["position"]["lat"], st["position"]["lon"])
-                st_frac = (st["order"] - 1) / max(1, len(self.stations) - 1)
-                if st_frac * self.total_length_m <= curr_dist + 20:
-                    next_st = st
-                    dist_to_st = max(0.0, d)
-                    break
-
-        eta_sec = round(dist_to_st / max(1.0, self.speed_mps), 1)
+        # One boarding opportunity per stop and direction, including after turnaround.
+        arrivals = {"forward": {}, "reverse": {}}
+        for visit in self.legs:
+            waiting = visit.arrival <= phase < visit.departure
+            seconds = 0 if waiting else math.ceil((visit.arrival - phase) % self.cycle)
+            arrivals[visit.direction][visit.station["station_id"]] = seconds
+        next_st = leg.destination
+        dist_to_st = abs(next_st["progress_m"] - curr_dist)
+        speed = abs(delta) / travel
 
         return {
-            "vehicle_id": "unit-demo-01",
+            "vehicle_id": vehicle_id,
             "route_id": "route-l2",
             "status": "online",
             "position": {"lat": round(cur_lat, 6), "lon": round(cur_lon, 6)},
-            "speed_mps": round(self.speed_mps, 1),
+            "speed_mps": 0 if stopped else round(speed, 1),
             "accuracy_m": 3.8,
             "heading_deg": round(heading, 1),
-            "occupancy_level": "medium",
+            "occupancy_level": ("medium", "low", "high")[index % 3],
             "last_update": datetime.now(timezone.utc).isoformat(),
             "navigation": {
-                "direction": direction,
-                "direction_source": "history",
+                "direction": leg.direction,
+                "direction_source": "simulation",
+                "traffic": leg.traffic,
+                "boarding_at": leg.station["name"] if stopped else None,
+                "departure_seconds": math.ceil(leg.departure - phase) if stopped else None,
+                "arrivals": arrivals,
                 "direction_label": direction_label,
                 "progress_m": round(curr_dist, 1),
                 "route_length_m": round(self.total_length_m, 1),
                 "route_progress": round(curr_dist / max(1.0, self.total_length_m), 3),
                 "next_station": {"station_id": next_st["station_id"], "name": next_st["name"]},
                 "distance_remaining_m": round(dist_to_st, 1),
-                "eta_seconds": eta_sec,
-                "eta_speed_mps": round(self.speed_mps, 1),
+                "eta_seconds": math.ceil(leg.end - phase),
+                "eta_speed_mps": round(speed, 1),
             },
         }
 
@@ -224,18 +210,18 @@ class MockApiHandler(BaseHTTPRequestHandler):
             })
         elif path in ("/v1/routes/route-l2/stations", "/v1/stations"):
             self._reply_json({"route_id": "route-l2", "stations": sim.stations})
-        elif path in ("/v1/vehicles", "/v1/vehicles/unit-demo-01"):
-            vehicle = sim.get_vehicle_state()
-            if path == "/v1/vehicles":
-                self._reply_json({"vehicles": [vehicle]})
-            else:
-                self._reply_json(vehicle)
+        elif path == "/v1/vehicles":
+            elapsed = time.monotonic() - sim.start_time
+            fleet = [sim.get_vehicle_state(key, elapsed=elapsed) for key in VEHICLE_IDS]
+            self._reply_json({"vehicles": fleet})
+        elif path.removeprefix("/v1/vehicles/") in VEHICLE_IDS:
+            self._reply_json(sim.get_vehicle_state(path.rsplit("/", 1)[1]))
         elif path == "/v1/alerts":
             self._reply_json({
                 "alerts": [{
                     "alert_id": "alert-01",
                     "route_id": "route-l2",
-                    "vehicle_id": "unit-demo-01",
+                    "vehicle_id": None,
                     "type": "traffic",
                     "message": "Tráfico moderado en Vía José López Portillo",
                     "severity": "warning",
@@ -263,7 +249,7 @@ def main():
     server = ThreadingHTTPServer((HOST, PORT), MockApiHandler)
     print("=" * 66)
     print(f"🚀 Zentryx Mock API Server activo en: http://localhost:{PORT}")
-    print(f"📡 Telemetría en vivo activa para: unit-demo-01 (Línea 2 Mexibús)")
+    print(f"📡 Telemetría en vivo activa para: {len(VEHICLE_IDS)} unidades (Línea 2 Mexibús)")
     print(f"🌐 CORS habilitado para Flutter Web y Chrome")
     print(f"Para conectar la app móvil:")
     print(f"  flutter run -d chrome --dart-define=ZENTRYX_API_BASE_URL=http://localhost:{PORT}")

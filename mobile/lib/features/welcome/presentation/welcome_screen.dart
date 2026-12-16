@@ -149,7 +149,7 @@ class WelcomeScreen extends StatelessWidget {
                           const SizedBox(height: 12),
                           _ModeCard(
                             title: 'Modo conductor',
-                            subtitle: 'Verificación de operador e INE, seguimiento de unidad y botón de emergencia',
+                            subtitle: 'Inicia tu turno con el código de Control y sigue tu unidad',
                             icon: CupertinoIcons.shield_lefthalf_fill,
                             primary: false,
                             onPressed: onDriver!,

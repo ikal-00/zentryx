@@ -24,11 +24,13 @@ class TransitRepository {
     return stations;
   }
 
-  Future<VehicleInfo> loadVehicle() => _api.fetchVehicle(AppConfig.vehicleId);
+  Future<List<VehicleInfo>> loadVehicles() async {
+    final fleet = await _api.fetchVehicles();
+    return fleet.where((bus) => bus.routeId == AppConfig.routeId).toList();
+  }
 
   Future<List<AlertInfo>> loadAlerts() => _api.fetchAlerts(
         routeId: AppConfig.routeId,
-        vehicleId: AppConfig.vehicleId,
       );
 
   Future<void> checkHealth() => _api.checkHealth();

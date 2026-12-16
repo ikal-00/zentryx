@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block body %}
+<main id="access">
+  <section class="signin">
+    {{logo()}}
+    <form id="login">
+      <div class="eyebrow">Centro de operaciones</div>
+      <h1>Iniciar sesión</h1>
+      <p>Accede al panel de control de Mexibús.</p>
+      {% if setup %}<label id="nameField" hidden>Nombre completo<input name="display_name" maxlength="80" autocomplete="name" placeholder="Nombre y apellido"></label>{% endif %}
+      {{credentials()}}
+      <p class="error" role="alert"></p>
+      <button class="primary" id="submit">Entrar al panel <span>→</span></button>
+      {% if setup %}<button id="setup" type="button">Crear el primer administrador</button>{% endif %}
+    </form>
+    <small>Acceso exclusivo para personal autorizado</small>
+  </section>
+  <div class="art" aria-hidden="true"><div><b>L2</b> Mexibús <span>La Quebrada &nbsp; ↔ &nbsp; Las Américas</span></div></div>
+</main>
+{% endblock %}

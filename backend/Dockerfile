@@ -9,6 +9,7 @@ COPY backend/requirements.txt ./backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
 
 COPY backend ./backend
+COPY control ./control
 COPY app/assets ./app/assets
 
 EXPOSE 5000
