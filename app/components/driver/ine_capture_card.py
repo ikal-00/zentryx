@@ -12,7 +12,6 @@ from app.theme import (
     SOFT,
     SUCCESS,
     WHITE,
-    shadow,
 )
 
 

@@ -12,7 +12,6 @@ from app.theme import (
     LINE,
     MUTED,
     PAPER,
-    SOFT,
     SUCCESS,
     WARNING,
     WHITE,

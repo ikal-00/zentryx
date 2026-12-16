@@ -10,7 +10,6 @@ from app.theme import (
     LINE,
     MUTED,
     PAPER,
-    SOFT,
     WHITE,
     shadow,
 )

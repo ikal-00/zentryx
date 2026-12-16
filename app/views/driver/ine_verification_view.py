@@ -16,8 +16,6 @@ from app.theme import (
     LINE,
     MUTED,
     PAPER,
-    SOFT,
-    SUCCESS,
     WHITE,
     shadow,
 )

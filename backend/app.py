@@ -42,7 +42,12 @@ def create_app(pool=None) -> Flask:
         from control import install
         from .services.vehicles import get_vehicle
 
-        install(app, control_db, lambda key: get_vehicle(pool, key) is not None)
+        install(
+            app,
+            control_db,
+            lambda key: get_vehicle(pool, key) is not None,
+            secure=os.getenv("CONTROL_SECURE", "1") != "0",
+        )
 
     @app.after_request
     def enable_cors(response):

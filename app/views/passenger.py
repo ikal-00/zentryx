@@ -4,10 +4,12 @@ import logging
 import time
 import flet as ft
 import flet_map as ftm
+from ..components.driver.panic_button import PanicSecurityModule
 from ..components.passenger import AlertBanner, MapControls, PassengerCard, top_bar
 from ..config import ACTIVE_SERVICE_ID, FOLLOW_ZOOM, FOLLOW_ANIMATION_MS, AppSettings
 from ..presentation import format_eta, next_arrival, unwrap_heading_radians
 from ..services import load_route
+from ..services.driver_service import build_emergency_alert
 from ..services.sources import create_sources
 from ..state import MapState
 from ..theme import ACCENT, CARD_WIDTH, INK, MUTED, SOFT, WHITE, configure, shadow
@@ -31,10 +33,6 @@ def load_geography(route=None):
         for station in route.stations
     ]
     return route, route_coordinates, route_points, stations
-
-
-from ..components.driver.panic_button import PanicSecurityModule
-from ..services.driver_service import build_emergency_alert
 
 
 def main(page: ft.Page, on_switch_driver=None, driver_session=None, on_back_home=None):

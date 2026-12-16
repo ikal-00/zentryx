@@ -4,9 +4,7 @@ import flet as ft
 from app.models_driver import OperatorSession
 from app.theme import (
     BRAND,
-    BRAND_DARK,
     BRAND_SOFT,
-    BRAND_STRONG,
     INK,
     LINE,
     MUTED,

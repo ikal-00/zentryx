@@ -21,7 +21,7 @@ jobs:
       - name: Lint Python
         run: |
           python -m pip install ruff==0.15.7
-          python -m ruff check app backend scripts
+          python -m ruff check app backend control scripts
       - name: Compile app
         run: python -m compileall -q app
       - name: Run app tests
@@ -53,15 +53,17 @@ jobs:
           python-version: "3.13"
       - name: Install backend dependencies
         run: python -m pip install -r requirements-dev.txt
-      - name: Compile backend
-        run: python -m compileall -q backend
+      - name: Compile backend and control
+        run: python -m compileall -q backend control
       - name: Validate Docker Compose
         env:
           POSTGRES_PASSWORD: ci-only-password
           API_BIND_IP: 127.0.0.1
         run: docker compose config --quiet
-      - name: Run backend unit and PostGIS integration tests
-        run: python -m unittest discover -s backend/tests -v
+      - name: Run backend unit, control, and PostGIS integration tests
+        run: |
+          python -m unittest discover -s backend/tests -v
+          python -m unittest control.test_control -v
 
   container:
     name: Docker runtime + persistence

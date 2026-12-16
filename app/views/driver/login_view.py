@@ -7,15 +7,12 @@ from app.models_driver import OperatorSession
 from app.services.driver_service import apply_credentials_to_session
 from app.theme import (
     BRAND,
-    BRAND_DARK,
-    BRAND_SOFT,
     INK,
     LINE,
     MUTED,
     PAPER,
     SOFT,
     WHITE,
-    shadow,
 )
 
 

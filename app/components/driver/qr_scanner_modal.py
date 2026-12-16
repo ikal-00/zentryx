@@ -1,11 +1,9 @@
-import asyncio
 from typing import Callable
 import flet as ft
 
 from app.services.driver_service import simulate_qr_scan_payload
 from app.theme import (
     BRAND,
-    BRAND_SOFT,
     INK,
     LINE,
     MUTED,

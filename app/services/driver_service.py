@@ -163,7 +163,7 @@ def generate_ine_preview_data_uri(side: str, operator_name: str, folio: str, sou
         <text x="128" y="162" fill="#10B981" font-family="sans-serif" font-size="11" font-weight="bold">✓ HOLOGRAMA Y BIOMETRÍA DETECTADOS</text>
         """
     else:
-        detail_lines = f"""
+        detail_lines = """
         <rect x="28" y="66" width="364" height="38" rx="6" fill="#090A0F" stroke="#374151" stroke-width="1"/>
         <text x="40" y="90" fill="#E5E7EB" font-family="monospace" font-size="12" letter-spacing="2">I&lt;MEX2491083746&lt;&lt;088041215H3012319</text>
         <text x="28" y="126" fill="#9CA3AF" font-family="monospace" font-size="11">8804127M3112315MEX&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;06</text>

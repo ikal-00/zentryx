@@ -250,8 +250,8 @@ def main():
     print("=" * 66)
     print(f"🚀 Zentryx Mock API Server activo en: http://localhost:{PORT}")
     print(f"📡 Telemetría en vivo activa para: {len(VEHICLE_IDS)} unidades (Línea 2 Mexibús)")
-    print(f"🌐 CORS habilitado para Flutter Web y Chrome")
-    print(f"Para conectar la app móvil:")
+    print("🌐 CORS habilitado para Flutter Web y Chrome")
+    print("Para conectar la app móvil:")
     print(f"  flutter run -d chrome --dart-define=ZENTRYX_API_BASE_URL=http://localhost:{PORT}")
     print("=" * 66, flush=True)
     try:
