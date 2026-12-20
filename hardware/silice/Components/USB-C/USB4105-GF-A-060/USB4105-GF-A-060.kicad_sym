@@ -87,7 +87,7 @@
           (effects (font (size 1.016 1.016)))
         )
       )
-      (pin power_in line (at 20.32 10.16 180.0) (length 5.08) hide
+      (pin passive line (at 20.32 10.16 180.0) (length 5.08) hide
         (name "VBUS"
           (effects (font (size 1.016 1.016)))
         )
@@ -135,7 +135,7 @@
           (effects (font (size 1.016 1.016)))
         )
       )
-      (pin power_in line (at 20.32 -7.62 180.0) (length 5.08) hide
+      (pin passive line (at 20.32 -7.62 180.0) (length 5.08) hide
         (name "GND"
           (effects (font (size 1.016 1.016)))
         )
@@ -151,7 +151,7 @@
           (effects (font (size 1.016 1.016)))
         )
       )
-      (pin power_in line (at 20.32 -10.16 180.0) (length 5.08) hide
+      (pin passive line (at 20.32 -10.16 180.0) (length 5.08) hide
         (name "SHELL_GND"
           (effects (font (size 1.016 1.016)))
         )
@@ -159,7 +159,7 @@
           (effects (font (size 1.016 1.016)))
         )
       )
-      (pin power_in line (at 20.32 -10.16 180.0) (length 5.08) hide
+      (pin passive line (at 20.32 -10.16 180.0) (length 5.08) hide
         (name "SHELL_GND"
           (effects (font (size 1.016 1.016)))
         )
@@ -167,7 +167,7 @@
           (effects (font (size 1.016 1.016)))
         )
       )
-      (pin power_in line (at 20.32 -10.16 180.0) (length 5.08) hide
+      (pin passive line (at 20.32 -10.16 180.0) (length 5.08) hide
         (name "SHELL_GND"
           (effects (font (size 1.016 1.016)))
         )
