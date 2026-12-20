@@ -3,9 +3,9 @@
 	(generator "eeschema")
 	(generator_version "9.0")
 	(uuid "166ddf67-3253-4476-aa1c-36fc283d130d")
-	(paper "A3")
+	(paper "User" 420 335)
 	(title_block
-		(title "Silice | Telemetría vehicular") (rev "0.1") (company "Zentryx") (comment 1 "Prototipo de banco   /   5 V regulados")
+		(title "Silice | Telemetría vehicular") (rev "0.2") (company "Zentryx") (comment 1 "Prototipo   /   J2 vehicular 12–24 V")
 	)
 	(lib_symbols
 		(symbol "2026-09-26_21-49-30:TS3USB221ARSER"
@@ -5517,6 +5517,446 @@
   (pin input line (at -10.16 -2.54 0) (length 2.54) (name "RXD" (effects (font (size 1.1 1.1)))) (number "RXD" (effects (font (size 1.1 1.1)))))
   (pin output line (at -10.16 -5.08 0) (length 2.54) (name "TXD" (effects (font (size 1.1 1.1)))) (number "TXD" (effects (font (size 1.1 1.1)))))
  ))
+		(symbol "Device:D_TVS"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "D"
+			(at 0 2.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "D_TVS"
+			(at 0 -2.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Bidirectional transient-voltage-suppression diode"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "diode TVS thyrector"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "D_TVS_0_1"
+			(polyline
+				(pts
+					(xy -2.54 1.27) (xy -2.54 -1.27) (xy 2.54 1.27) (xy 2.54 -1.27) (xy -2.54 1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.508 1.27) (xy 0 1.27) (xy 0 -1.27) (xy -0.508 -1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 1.27 0) (xy -1.27 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "D_TVS_1_1"
+			(pin passive line
+				(at -3.81 0 0)
+				(length 2.54)
+				(name "A1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 3.81 0 180)
+				(length 2.54)
+				(name "A2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Device:D_Schottky"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "D"
+			(at 0 2.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "D_Schottky"
+			(at 0 -2.54 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "Schottky diode"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "diode Schottky"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "D_Schottky_0_1"
+			(polyline
+				(pts
+					(xy -1.905 0.635) (xy -1.905 1.27) (xy -1.27 1.27) (xy -1.27 -1.27) (xy -0.635 -1.27) (xy -0.635 -0.635)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 1.27 1.27) (xy 1.27 -1.27) (xy -1.27 0) (xy 1.27 1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 1.27 0) (xy -1.27 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "D_Schottky_1_1"
+			(pin passive line
+				(at -3.81 0 0)
+				(length 2.54)
+				(name "K"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 3.81 0 180)
+				(length 2.54)
+				(name "A"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
+(symbol "Regulator_Switching:TSR_1-2450"
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "U"
+			(at -7.62 6.35 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "TSR_1-2450"
+			(at -1.27 6.35 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Converter_DCDC:Converter_DCDC_TRACO_TSR-1_THT"
+			(at 0 -3.81 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+					(italic yes)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "http://www.tracopower.com/products/tsr1.pdf"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" "1A step-down regulator module, fixed 5V output voltage, 5-36V input voltage, -40°C to +85°C temperature range, TO-220 compatible LM78xx replacement"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_keywords" "dc-dc traco buck"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "ki_fp_filters" "Converter*DCDC*TRACO*TSR?1*"
+			(at 0 0 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(symbol "TSR_1-2450_0_1"
+			(rectangle
+				(start -7.62 5.08)
+				(end 7.62 -2.54)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+		(symbol "TSR_1-2450_1_1"
+			(pin power_in line
+				(at -10.16 2.54 0)
+				(length 2.54)
+				(name "Vin"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0 -5.08 90)
+				(length 2.54)
+				(name "GND"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin power_out line
+				(at 10.16 2.54 180)
+				(length 2.54)
+				(name "Vout"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	)
 	)
 	(polyline (pts (xy 13 76) (xy 407 76)) (stroke (width 0.25) (type default)) (fill (type none)) (uuid "7a4a6f41-1311-5a96-8962-479b33b9505a"))
 	(polyline (pts (xy 13 156) (xy 407 156)) (stroke (width 0.25) (type default)) (fill (type none)) (uuid "f832ed16-1a8d-54bd-8904-67f5b0eb58c0"))
@@ -5758,13 +6198,13 @@
 	(text "Abierto   /   detección BQ, ESP aislado" (exclude_from_sim no) (at 325 29 0) (effects (font (size 1.15 1.15)) (justify left)) (uuid "35399361-3811-5ca5-9d55-812eba3b69b1"))
 	(text "Cerrado   /   programación ESP32-S3" (exclude_from_sim no) (at 325 34 0) (effects (font (size 1.15 1.15)) (justify left)) (uuid "748383f2-c6fd-5329-808a-3fddb92f4664"))
 	(wire (pts (xy 295.91 50.8) (xy 293.37 50.8)) (stroke (width 0) (type default)) (uuid "3ae8b8fb-3bf3-5955-b562-39867548db25"))
-	(label "AUX_IN" (at 293.37 50.8 180) (effects (font (size 1.05 1.05)) (justify right bottom)) (uuid "037697e3-86ab-57a9-9deb-63cfb62f7997"))
+	(label "VEH_IN" (at 293.37 50.8 180) (effects (font (size 1.05 1.05)) (justify right bottom)) (uuid "037697e3-86ab-57a9-9deb-63cfb62f7997"))
 	(wire (pts (xy 295.91 53.34) (xy 293.37 53.34)) (stroke (width 0) (type default)) (uuid "b034df1a-6b41-5b33-b841-cf9ddbc547d7"))
 	(label "GND" (at 293.37 53.34 180) (effects (font (size 1.05 1.05)) (justify right bottom)) (uuid "f6580a26-c048-51af-82b5-a96216424bbb"))
 	(symbol (lib_id "Connector_Generic:Conn_01x02") (at 300.99 50.8 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "20491fa4-6324-573b-85ca-05a651731731")
 		(property "Reference" "J2" (at 303.53 49.53 0) (effects (font (size 1.16 1.16)) (justify left)))
-		(property "Value" "AUX 5V" (at 303.53 52.07 0) (effects (font (size 1.05 1.05)) (justify left)))
-		(property "Footprint" "Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical" (at 303.53 54.61 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
+		(property "Value" "12/24 V" (at 303.53 52.07 0) (effects (font (size 1.05 1.05)) (justify left)))
+		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal" (at 303.53 54.61 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
 		(property "Datasheet" "~" (at 303.53 57.15 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
 		(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)" (at 303.53 59.69 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
 		(pin "1" (uuid "69f95d50-3f9e-5774-b542-c3ddb7716449"))
@@ -5772,12 +6212,12 @@
 		(instances (project "Silice" (path "/166ddf67-3253-4476-aa1c-36fc283d130d" (reference "J2") (unit 1))))
 	)
 	(wire (pts (xy 325.12 46.99) (xy 325.12 44.45)) (stroke (width 0) (type default)) (uuid "504a6e7a-4cb7-5d02-a830-bbd143b4e1fb"))
-	(label "AUX_IN" (at 325.12 44.45 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "56868102-cad6-5163-92f2-0b4db807ef80"))
+	(label "VEH_IN" (at 325.12 44.45 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "56868102-cad6-5163-92f2-0b4db807ef80"))
 	(wire (pts (xy 325.12 54.61) (xy 325.12 57.15)) (stroke (width 0) (type default)) (uuid "8e64864d-5552-5213-9a08-be0b0e9b0f79"))
-	(label "AUX_5V" (at 325.12 57.15 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "1555041f-8b95-59a2-987a-7d887ebb3a8e"))
+	(label "FUSED" (at 325.12 57.15 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "1555041f-8b95-59a2-987a-7d887ebb3a8e"))
 	(symbol (lib_id "Device:Fuse") (at 325.12 50.8 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "ebfbc10d-267e-57d3-9bb5-cf2b74fb1f1c")
 		(property "Reference" "F1" (at 327.66 49.53 0) (effects (font (size 1.16 1.16)) (justify left)))
-		(property "Value" "2A" (at 327.66 52.07 0) (effects (font (size 1.05 1.05)) (justify left)))
+		(property "Value" "T800mA" (at 327.66 52.07 0) (effects (font (size 1.05 1.05)) (justify left)))
 		(property "Footprint" "Fuse:Fuse_1206_3216Metric" (at 327.66 54.61 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
 		(property "Datasheet" "~" (at 327.66 57.15 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
 		(property "Description" "Fuse" (at 327.66 59.69 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
@@ -5813,8 +6253,8 @@
 		(pin "1" (uuid "8ba3c7a7-2feb-54fb-819f-cbb02eefdbf9"))
 		(instances (project "Silice" (path "/166ddf67-3253-4476-aa1c-36fc283d130d" (reference "#FLG03") (unit 1))))
 	)
-	(text "JP2    1-2  USB    /    2-3  AUX regulada y protegida. Usar un solo puente." (exclude_from_sim no) (at 274 65 0) (effects (font (size 1.15 1.15)) (justify left)) (uuid "1c1914a0-5f9d-5190-b4d6-3ccbb19ba262"))
-	(text "J2    5 V externos. Nunca conectar el bus de 12/24 V ni un panel directamente." (exclude_from_sim no) (at 274 70 0) (effects (font (size 1.15 1.15)) (justify left)) (uuid "3a73d4a1-51b4-5b1c-9c57-7e5a5adae39e"))
+	(text "JP2    1-2  USB    /    2-3  vehículo vía U6. Usar un solo puente." (exclude_from_sim no) (at 274 65 0) (effects (font (size 1.15 1.15)) (justify left)) (uuid "1c1914a0-5f9d-5190-b4d6-3ccbb19ba262"))
+	(text "J2    12/24 V nominales. Pin 1 positivo, pin 2 retorno. Ver sección 09." (exclude_from_sim no) (at 274 70 0) (effects (font (size 1.15 1.15)) (justify left)) (uuid "3a73d4a1-51b4-5b1c-9c57-7e5a5adae39e"))
 	(text "03   /   Cargador 1S y distribución de energía" (exclude_from_sim no) (at 16 83 0) (effects (font (size 1.65 1.65)) (justify left)) (uuid "88823847-454f-58cc-aa07-303a0d70b86b"))
 	(wire (pts (xy 36.83 101.6) (xy 34.29 101.6)) (stroke (width 0) (type default)) (uuid "48b62a84-e275-58e9-9b3b-1350d674129e"))
 	(label "IN_5V" (at 34.29 101.6 180) (effects (font (size 1.05 1.05)) (justify right bottom)) (uuid "4d59026d-d71a-5dc8-8c9b-50c28f73285e"))
@@ -6046,7 +6486,7 @@
 	(label "GND" (at 166.37 130.81 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "5dffc68d-94ca-5152-84fa-987174d304f6"))
 	(symbol (lib_id "Device:R") (at 166.37 124.46 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "caf1854c-a6a9-5867-9547-69804679d2bc")
 		(property "Reference" "R8" (at 168.91 123.19 0) (effects (font (size 1.16 1.16)) (justify left)))
-		(property "Value" "620R 1%" (at 168.91 125.73 0) (effects (font (size 1.05 1.05)) (justify left)))
+		(property "Value" "681R 1%" (at 168.91 125.73 0) (effects (font (size 1.05 1.05)) (justify left)))
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric" (at 168.91 128.27 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
 		(property "Datasheet" "~" (at 168.91 130.81 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
 		(property "Description" "Resistor" (at 168.91 133.35 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
@@ -6138,7 +6578,7 @@
 		(pin "2" (uuid "5e3d045e-35ff-53f7-bfe3-49459fa72a81"))
 		(instances (project "Silice" (path "/166ddf67-3253-4476-aa1c-36fc283d130d" (reference "SW1") (unit 1))))
 	)
-	(text "NTC 103AT-2 en el pack     /     OTG deshabilitado     /     ILIM típico 0.57 A" (exclude_from_sim no) (at 130 143 0) (effects (font (size 1.15 1.15)) (justify left)) (uuid "bf39bcc7-c294-587a-83c8-bf362eaf2dd3"))
+	(text "NTC 103AT-2 en el pack     /     OTG deshabilitado     /     ILIM típico 0.52 A" (exclude_from_sim no) (at 130 143 0) (effects (font (size 1.15 1.15)) (justify left)) (uuid "bf39bcc7-c294-587a-83c8-bf362eaf2dd3"))
 	(text "Comprobar la corriente disponible antes de habilitar la carga por I2C." (exclude_from_sim no) (at 130 148 0) (effects (font (size 1.15 1.15)) (justify left)) (uuid "f79f66f1-4e37-5949-b989-3993a5184c05"))
 	(text "04   /   Batería protegida     •     permiso de carga" (exclude_from_sim no) (at 290 83 0) (effects (font (size 1.65 1.65)) (justify left)) (uuid "0a34fdcc-1199-5125-ba5e-caffb3355238"))
 	(wire (pts (xy 308.61 100.33) (xy 306.07 100.33)) (stroke (width 0) (type default)) (uuid "c5d26f3b-1c7b-5295-a0ee-e0d2fa0fa5a6"))
@@ -6839,6 +7279,95 @@
 		(pin "TXD" (uuid "f0a38fc1-081a-553b-ac17-c2bb718aecf0"))
 		(instances (project "Silice" (path "/166ddf67-3253-4476-aa1c-36fc283d130d" (reference "A1") (unit 1))))
 	)
+	(polyline (pts (xy 13 286) (xy 407 286)) (stroke (width 0.25) (type default)) (fill (type none)) (uuid "3c651de5-9418-53e6-80e7-46aac4793ee4"))
+	(text "09   /   Entrada vehicular    •    J2 → F1 → TVS → protección de polaridad → 5 V" (exclude_from_sim no) (at 16 293 0) (effects (font (size 1.65 1.65)) (justify left)) (uuid "6f1bd324-820f-5ccc-bee1-37f049896599"))
+	(wire (pts (xy 38.1 309.88) (xy 35.56 309.88)) (stroke (width 0) (type default)) (uuid "ff22c58f-1743-5219-8ec1-f898d496e082"))
+	(label "FUSED" (at 35.56 309.88 180) (effects (font (size 1.05 1.05)) (justify right bottom)) (uuid "bf37121d-db39-5e01-99c1-3caa53337775"))
+	(wire (pts (xy 45.72 309.88) (xy 48.26 309.88)) (stroke (width 0) (type default)) (uuid "91551ef3-071b-5de3-9e90-59a6cffba849"))
+	(label "GND" (at 48.26 309.88 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "16581143-8c5a-5890-8fb6-7a2e8b8805d1"))
+	(symbol (lib_id "Device:D_TVS") (at 41.91 309.88 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4792215f-26d2-52b9-bfc9-950d956323e6")
+		(property "Reference" "D2" (at 41.91 300.99 0) (effects (font (size 1.16 1.16))))
+		(property "Value" "SMCJ33CA" (at 41.91 303.53 0) (effects (font (size 1.05 1.05))))
+		(property "Footprint" "Diode_SMD:D_SMC" (at 41.91 306.07 0) (effects (font (size 1.05 1.05)) (hide yes)))
+		(property "Datasheet" "~" (at 41.91 308.61 0) (effects (font (size 1.05 1.05)) (hide yes)))
+		(property "Description" "Bidirectional transient-voltage-suppression diode" (at 41.91 311.15 0) (effects (font (size 1.05 1.05)) (hide yes)))
+		(pin "1" (uuid "5482915e-afef-5ef9-b076-dad76847f4b7"))
+		(pin "2" (uuid "f00be6fe-1a22-536b-9ffb-0761fbf5027b"))
+		(instances (project "Silice" (path "/166ddf67-3253-4476-aa1c-36fc283d130d" (reference "D2") (unit 1))))
+	)
+	(wire (pts (xy 78.74 309.88) (xy 76.2 309.88)) (stroke (width 0) (type default)) (uuid "4c01eb78-dc2e-5355-81df-8b88bac164d7"))
+	(label "VIN_DC" (at 76.2 309.88 180) (effects (font (size 1.05 1.05)) (justify right bottom)) (uuid "d4a7f4bb-a4b7-521a-bd1c-a24a34cc4ab8"))
+	(wire (pts (xy 86.36 309.88) (xy 88.9 309.88)) (stroke (width 0) (type default)) (uuid "fd798410-0b06-5a8d-a1c7-956f6cc36bb0"))
+	(label "FUSED" (at 88.9 309.88 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "8d5fd7d1-e6c8-5012-b3c7-30301e8bde90"))
+	(symbol (lib_id "Device:D_Schottky") (at 82.55 309.88 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "6bae9fcc-b169-5de8-85b0-a90abaccb6f8")
+		(property "Reference" "D3" (at 82.55 300.99 0) (effects (font (size 1.16 1.16))))
+		(property "Value" "STPS2H100A" (at 82.55 303.53 0) (effects (font (size 1.05 1.05))))
+		(property "Footprint" "Diode_SMD:D_SMA" (at 82.55 306.07 0) (effects (font (size 1.05 1.05)) (hide yes)))
+		(property "Datasheet" "~" (at 82.55 308.61 0) (effects (font (size 1.05 1.05)) (hide yes)))
+		(property "Description" "Schottky diode" (at 82.55 311.15 0) (effects (font (size 1.05 1.05)) (hide yes)))
+		(pin "1" (uuid "c49df7b8-6136-5804-861b-ca07a01cffc1"))
+		(pin "2" (uuid "4dd71019-22d3-54a3-9303-75903effc188"))
+		(instances (project "Silice" (path "/166ddf67-3253-4476-aa1c-36fc283d130d" (reference "D3") (unit 1))))
+	)
+	(wire (pts (xy 110.49 306.07) (xy 110.49 303.53)) (stroke (width 0) (type default)) (uuid "c2d353c4-0124-54b7-807c-152f5286eec0"))
+	(label "VIN_DC" (at 110.49 303.53 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "f0405fc2-0e20-5780-9cb9-a0ebf64ac479"))
+	(wire (pts (xy 110.49 313.69) (xy 110.49 316.23)) (stroke (width 0) (type default)) (uuid "bbf7dc07-2a9d-5b37-9c80-817ac7643260"))
+	(label "GND" (at 110.49 316.23 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "c34d5d52-4c33-58e8-bdef-b838bab11763"))
+	(symbol (lib_id "Device:C") (at 110.49 309.88 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "1d9a6502-2a1b-5e16-871f-f50933cda216")
+		(property "Reference" "C21" (at 113.03 308.61 0) (effects (font (size 1.16 1.16)) (justify left)))
+		(property "Value" "2.2u 100V" (at 113.03 311.15 0) (effects (font (size 1.05 1.05)) (justify left)))
+		(property "Footprint" "Capacitor_SMD:C_1210_3225Metric" (at 113.03 313.69 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 113.03 316.23 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
+		(property "Description" "Unpolarized capacitor" (at 113.03 318.77 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
+		(pin "1" (uuid "b1463486-a2c0-5ba9-a9c8-d84f214a6b7d"))
+		(pin "2" (uuid "f3a2ce49-f135-574d-b119-f03a7f7dfc45"))
+		(instances (project "Silice" (path "/166ddf67-3253-4476-aa1c-36fc283d130d" (reference "C21") (unit 1))))
+	)
+	(wire (pts (xy 135.89 309.88) (xy 135.89 312.42)) (stroke (width 0) (type default)) (uuid "dada7523-c1c5-555c-90ba-3a94b48d6987"))
+	(label "VIN_DC" (at 135.89 312.42 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "b90d6a97-334f-5bb7-b1c0-e0b15aa3a125"))
+	(symbol (lib_id "power:PWR_FLAG") (at 135.89 309.88 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4e531ac1-6ee8-53f6-bed7-18f4efa4a32c")
+		(property "Reference" "#FLG05" (at 135.89 303.53 0) (effects (font (size 1.16 1.16)) (hide yes)))
+		(property "Value" "PWR_FLAG" (at 135.89 306.07 0) (effects (font (size 1.05 1.05))))
+		(property "Footprint" "" (at 135.89 308.61 0) (effects (font (size 1.05 1.05)) (hide yes)))
+		(property "Datasheet" "~" (at 135.89 311.15 0) (effects (font (size 1.05 1.05)) (hide yes)))
+		(property "Description" "Special symbol for telling ERC where power comes from" (at 135.89 313.69 0) (effects (font (size 1.05 1.05)) (hide yes)))
+		(pin "1" (uuid "083f941f-3f15-5053-bf57-61684e162cf6"))
+		(instances (project "Silice" (path "/166ddf67-3253-4476-aa1c-36fc283d130d" (reference "#FLG05") (unit 1))))
+	)
+	(wire (pts (xy 161.29 307.34) (xy 158.75 307.34)) (stroke (width 0) (type default)) (uuid "b15ad71c-3564-5bcd-8abf-4acabeb539a4"))
+	(label "VIN_DC" (at 158.75 307.34 180) (effects (font (size 1.05 1.05)) (justify right bottom)) (uuid "6f37943b-8c81-5e1c-9b8e-88b31e114b63"))
+	(wire (pts (xy 171.45 314.96) (xy 171.45 317.5)) (stroke (width 0) (type default)) (uuid "a1a00edb-eab7-5210-be92-3b85f2319c80"))
+	(label "GND" (at 171.45 317.5 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "81097e50-5ec5-5956-bfe2-0145da3f3098"))
+	(wire (pts (xy 181.61 307.34) (xy 184.15 307.34)) (stroke (width 0) (type default)) (uuid "b4789bc0-35dd-5fc0-8370-8598bb16a7f0"))
+	(label "AUX_5V" (at 184.15 307.34 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "92aefa88-f680-59d2-bdea-9e5e2c43d503"))
+	(symbol (lib_id "Regulator_Switching:TSR_1-2450") (at 171.45 309.88 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "af1f491a-b029-5047-b5bc-d28a3e052d94")
+		(property "Reference" "U6" (at 171.45 299.72 0) (effects (font (size 1.16 1.16))))
+		(property "Value" "TSR 0.6-4850WI" (at 171.45 302.26 0) (effects (font (size 1.05 1.05))))
+		(property "Footprint" "Converter_DCDC:Converter_DCDC_TRACO_TSR0.6-48xxWI_TSR0.6-48xxxWI_THT" (at 171.45 304.8 0) (effects (font (size 1.05 1.05)) (hide yes)))
+		(property "Datasheet" "https://www.tracopower.com/products/tsr0.6wi.pdf" (at 171.45 307.34 0) (effects (font (size 1.05 1.05)) (hide yes)))
+		(property "Description" "1A step-down regulator module, fixed 5V output voltage, 5-36V input voltage, -40°C to +85°C temperature range, TO-220 compatible LM78xx replacement" (at 171.45 309.88 0) (effects (font (size 1.05 1.05)) (hide yes)))
+		(pin "1" (uuid "5e66fee4-305a-5529-8054-e8f4c080e066"))
+		(pin "2" (uuid "fa02a6ef-0950-5335-8372-a2053549f6b1"))
+		(pin "3" (uuid "f732b2ef-674d-53bd-99c3-3779fe8b4986"))
+		(instances (project "Silice" (path "/166ddf67-3253-4476-aa1c-36fc283d130d" (reference "U6") (unit 1))))
+	)
+	(wire (pts (xy 204.47 306.07) (xy 204.47 303.53)) (stroke (width 0) (type default)) (uuid "08389ced-5ab9-5287-b913-5d3790b1e13a"))
+	(label "AUX_5V" (at 204.47 303.53 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "e4eb358e-0ea7-5849-a1ea-d903ebaa6ccb"))
+	(wire (pts (xy 204.47 313.69) (xy 204.47 316.23)) (stroke (width 0) (type default)) (uuid "7b6e13ea-84b6-5fea-bb77-d275995a2441"))
+	(label "GND" (at 204.47 316.23 0) (effects (font (size 1.05 1.05)) (justify left bottom)) (uuid "b92f815a-c2d5-5b38-8416-883cc524ce26"))
+	(symbol (lib_id "Device:C") (at 204.47 309.88 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "1b2809f7-65b5-5264-a620-0b21c95bd23c")
+		(property "Reference" "C22" (at 207.01 308.61 0) (effects (font (size 1.16 1.16)) (justify left)))
+		(property "Value" "10u 10V" (at 207.01 311.15 0) (effects (font (size 1.05 1.05)) (justify left)))
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric" (at 207.01 313.69 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 207.01 316.23 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
+		(property "Description" "Unpolarized capacitor" (at 207.01 318.77 0) (effects (font (size 1.05 1.05)) (justify left) (hide yes)))
+		(pin "1" (uuid "289636bb-977c-56c1-9604-1e5862512cc2"))
+		(pin "2" (uuid "f60f4022-8499-5eaa-8041-d6c92614365c"))
+		(instances (project "Silice" (path "/166ddf67-3253-4476-aa1c-36fc283d130d" (reference "C22") (unit 1))))
+	)
+	(text "9–72 V en U6" (exclude_from_sim no) (at 224 304 0) (effects (font (size 1.15 1.15)) (justify left)) (uuid "a63d9055-5e11-52f2-a240-281e4508bace"))
+	(text "5 V / 600 mA" (exclude_from_sim no) (at 224 310 0) (effects (font (size 1.15 1.15)) (justify left)) (uuid "13a4dce1-0b6a-573f-afbf-8292cbd6afa7"))
+	(text "Sin aislamiento" (exclude_from_sim no) (at 224 316 0) (effects (font (size 1.15 1.15)) (justify left)) (uuid "bc50e217-1b2d-5dc1-9281-bc6da05ce70d"))
 	(sheet_instances (path "/" (page "1")))
 	(embedded_fonts no)
 )
